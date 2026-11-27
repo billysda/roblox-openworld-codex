@@ -26,11 +26,13 @@ local collisionV022 = GroundCollisionV022.new(wyvern, dtRoot)''', '''-- v030: ge
 local HybridGroundV030 = require(script.Parent:WaitForChild("HybridGroundV030"))
 local hybrid = HybridGroundV030.new(wyvern, dtRoot, linearVelocity, alignOrientation, groundV01)
 hybrid:DisableAll()
-local resetting = true''', "authority init")
+local resetting = true
+local resetInProgress = false''', "authority init")
 
     s = once(s, '''local function resetToAerialSpawn()
     motionState = "FLIGHT"''', '''local function resetToAerialSpawn()
-    if resetting and dtRoot:GetAttribute("Wyvern_PhysicsAuthority") ~= "NONE" then return end
+    if resetInProgress then return end
+    resetInProgress = true
     resetting = true
     hybrid:DisableAll()
     motionState = "FLIGHT"''', "reset start")
@@ -43,6 +45,7 @@ end''', '''\tsetAssemblyAnchored(false)
     hybrid:EnterAir(WyvernFlightConfig.SpawnHeading * currentSpeed, dtRoot.CFrame)
     dtRoot:SetAttribute("Wyvern_MotionState", motionState)
     resetting = false
+    resetInProgress = false
 end''', "reset finish")
 
     s = once(s, '''    local clearance = sensor.clearance
