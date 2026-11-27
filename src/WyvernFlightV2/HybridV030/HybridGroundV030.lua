@@ -14,6 +14,7 @@ local function headingOf(cf)
 end
 
 function Hybrid.new(model, root, lv, ao, groundSensor)
+    assert(model.Name == "wyvernfbx" and model.Parent == workspace, "Only the canonical Gran Wyvern")
     local self = setmetatable({}, Hybrid)
     self.model = model
     self.root = root
