@@ -1,3 +1,19 @@
+# 2026-11-28 — Gran Wyvern Hybrid Mount V031 (sincronizado en Studio + Git)
+
+- **Estado:** Implementado en **Studio (`Edit` verificado tras Play)** y versionado en rama Git `feat/wyvern-hybrid-mount-v031` (base `feat/wyvern-hybrid-v030` `67d818479f4474fe112ebeeccd1cc7d9004013b0`; `main` en `75cfb7a2737ad682a35a4d3f4cd1f09e4e143109`). Place **no publicado**; requiere **prueba visual y de teclado/ratón manual** en viewport enfocado de Roblox Studio.
+- **Archivos tocados (100% SHA-256 idénticos entre repo y Studio `Edit`):**
+  - `src/WyvernFlightV2/HybridV031/FlightController.server.lua` -> `ServerScriptService.WyvernFlightV2.FlightController` (`43899` bytes, `1228` líneas, SHA-256 `8131dd4ae65b68217bd14bf6d9d57fe7eb2fc407475a30669cd3843da309b281`)
+  - `src/WyvernFlightV2/HybridV031/FlightCamera.client.lua` -> `StarterPlayer.StarterPlayerScripts.WyvernFlightV2.FlightCamera` (`25178` bytes, `681` líneas, SHA-256 `f24a9047b5b31b4a2e99ca96b020b7cff4a7ef0abcc2be3f90a41ac2a18f1a0d`)
+  - `src/WyvernFlightV2/HybridV031/Input.client.lua` -> `StarterPlayer.StarterPlayerScripts.WyvernFlightV2.Input` (`19767` bytes, `577` líneas, SHA-256 `dc58f661f0d601ec99644ee6ef5987e6fd81ece491f199b6950df12d566d115b`)
+- **Qué cambió:**
+  - Causa raíz resuelta: `FlightCamera` arrancaba con `customCameraEnabled = true`, bloqueaba ratón (`LockCenter`) a `0.5s`, forzaba `Scriptable`/`DT_Root` mediante `enforceScriptableCamera()` incluso desmontado y reescribía `CurrentCamera` en `RenderStepped` permanente; `Input` ataba controles en arranque (`Pass`) y emitía `FlightInput` continuo; `FlightController` auto-montaba y teletransportaba al cielo al iniciar sin validar ocupante/sesión.
+  - Nueva arquitectura Hybrid Mount V031: FSM autoritativa única en servidor (`UNMOUNTED -> MOUNTING -> MOUNTED -> DISMOUNTING`) con `Wyvern_MountSessionId`, `DT_NeckSeat` (`Disabled=true, CanTouch=false` desmontado) + `DT_NeckMountPrompt` (`E`, `HoldDuration=0.15`, `MaxActivationDistance=14.0`, `RequiresLineOfSight=false`), aislamiento de peso/colisión del jinete (`Massless=true, CanCollide=false, CanTouch=false, CanQuery=false, CollisionGroup="DragonRider"`), captura CAS `Default+50` (`Sink`) exclusiva al estar montado, bloqueo de desmontura aérea (`AIRBORNE`), y limpieza idempotente ante `X`, muerte, respawn, pérdida de ocupante o salida de jugador.
+  - Propiedades intactas en `Workspace.wyvernfbx` (`Edit`): `470` descendientes, `RigType=R15`, `EvaluateStateMachine=false`, `HipHeight=3.00`, `1 Animator`, `colParts=[HumanoidRootPart]`, `10 joints`, animaciones (`Idle2=75734758471783`, `Run=100248502571220`, `FlightLoop=96071143174783`), `HybridGroundV030` (`1760d0466b927f1c1c2bf487e06071ff9bdf3ecebb6f47cb333903b649ae8c8e`), `FlightAnimationServerV022` (`3bbecb832db9c6d3c64c968f705586da784b959f6174b72fbf24c22944635203`), y `WyvernFlightConfig` (`f8351d59bf637069d90b74ba136b0bb1cd43b09450c740c2b25ddce5a1143906`).
+- **Qué falta probar / riesgos:**
+  - Prueba humana en viewport enfocado de Roblox Studio con teclado y ratón reales (`E`, `WASD`, `Space`, `M`, clic izquierdo/derecho, `X` en tierra y en vuelo), ya que `VirtualInputManager` para `KeyCode.X` no disparó cuando la ventana cliente no tenía foco del sistema operativo en Cycle 7 (se validó mediante fallback directo a `DismountRequest`). Revisar sensación visual de cámara, transición tierra/vuelo y no regresión visual sobre sistemas externos (`Pasture`, `Homestead`, gallinas, ovejas).
+
+---
+
 # 2026-10-14 — R4.2 Organic Motion, preset MAX solicitado por usuario
 
 - **Estado:** SOLO actualizado en rama GitHub de PR #53, **todavía NO aplicado/testeado en Studio**.
