@@ -1,3 +1,23 @@
+# 2026-11-28 — Gran Wyvern V032 — Seamless Flight & Landing (sincronizado en Studio + Git)
+
+- **Estado:** Implementado en **Studio (`Edit` verificado tras Play)** y versionado en rama Git `feat/wyvern-flight-v032-seamless-landing` (creada desde `feat/wyvern-hybrid-mount-v031` `45f9862`). Place **no publicado**; requiere **prueba visual y de teclado/ratón manual** en viewport enfocado de Roblox Studio.
+- **Archivos tocados:**
+  - `src/WyvernFlightV2/FlightV032/FlightController.server.lua` -> `ServerScriptService.WyvernFlightV2.FlightController`
+  - `src/WyvernFlightV2/FlightV032/FlightAnimationServerV022.server.lua` -> `ServerScriptService.WyvernFlightV2.FlightAnimationServerV022`
+  - `src/WyvernFlightV2/FlightV032/Input.client.lua` -> `StarterPlayer.StarterPlayerScripts.WyvernFlightV2.Input`
+- **Qué cambió:**
+  - Eliminada la velocidad mínima forzada y el antiguo secuestro `APPROACH` por `Ctrl + raycast`.
+  - Hover aéreo y frenado aerodinámico independiente del FPS (`W` suelta desacelera suavemente hasta `0.0` sin deriva en `FlightLoop`; `S` frena activamente; recuperación suave al retomar `W` e inercia en picados/alta velocidad).
+  - `Ctrl` conservado como descenso manual estricto y soporte de descenso orientado por cabeceo/cámara sin disparar aterrizajes automáticos ni teclas nuevas (`G`).
+  - Evaluador contextual conjunto de aterrizaje (`clearance`, velocidad horizontal real/objetivo, `verticalVel`, orientación pitch/roll, señal de intención por desaceleración, ausencia de ascenso y normal caminable + confirmación física e histéresis temporal), excluyendo el cuerpo del jinete en los raycasts (`RespectCanCollide=true`), con traspaso atómico a `HybridGroundV030` (`GROUNDED_RUN` + `Run` si se mantiene `W`; `GROUNDED_IDLE` + `Idle2` si está frenado).
+  - Colchón de vuelo rasante a alta velocidad (`SKIM_CUSHION_CLEARANCE`) y recuperación `IMPACT` no dañina ante colisiones inevitables, más crossfades suavizados en `FlightAnimationServerV022` y textos HUD en `Input.client.lua`.
+- **Qué falta probar:**
+  - Prueba manual interactiva en Roblox Studio Play (sensación de Hover, picados, vuelo rasante, aterrizajes en llano/terreno irregular, transición `FlightLoop -> Run` con `W` sostenida, montura/desmontura V031).
+- **Riesgos conocidos:**
+  - Ajuste fino subjetivo de curvas (`HOVER_PASSIVE_EXP_RATE`, `AIRBRAKE_EXP_RATE`, `slowLandingApproach`, `SKIM_CUSHION_CLEARANCE`) tras la prueba manual de sensación de vuelo.
+
+---
+
 # 2026-11-28 — Gran Wyvern Hybrid Mount V031 (sincronizado en Studio + Git)
 
 - **Estado:** Implementado en **Studio (`Edit` verificado tras Play)** y versionado en rama Git `feat/wyvern-hybrid-mount-v031` (base `feat/wyvern-hybrid-v030` `67d818479f4474fe112ebeeccd1cc7d9004013b0`; `main` en `75cfb7a2737ad682a35a4d3f4cd1f09e4e143109`). Place **no publicado**; requiere **prueba visual y de teclado/ratón manual** en viewport enfocado de Roblox Studio.
