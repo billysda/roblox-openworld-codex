@@ -50,7 +50,23 @@ function DragonRigReplicator:AttachToDragon(wyvernModel)
 
 	local rigClone = self.template:Clone()
 	rigClone.Name = "DragonRig"
+	local targetScale = wyvernModel:GetScale()
+	if math.abs(rigClone:GetScale() - targetScale) > 1e-4 then
+		warn(string.format("[DragonRigReplicator V041] Desajuste de escala visual %.6f vs fisica %.6f; reconstruyendo shell.", rigClone:GetScale(), targetScale))
+		local scaledShell = Instance.new("Model")
+		scaledShell.Name = "DragonRig"
+		scaledShell:ScaleTo(targetScale)
+		for _, ch in ipairs(rigClone:GetChildren()) do
+			ch.Parent = scaledShell
+		end
+		scaledShell.PrimaryPart = scaledShell:FindFirstChild("RootPart")
+		rigClone:Destroy()
+		rigClone = scaledShell
+	end
 	sanitizeVisualRig(rigClone)
+	if rigClone.PrimaryPart then
+		rigClone.PrimaryPart.CFrame = hrp.CFrame * CFrame.new(Config.VisualRootOffsetFromHRP)
+	end
 	rigClone.Parent = wyvernModel
 
 	local dynamics = DragonDynamics.new(Config, wyvernModel, hrp, dtRoot, rigClone)

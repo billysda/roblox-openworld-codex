@@ -17,6 +17,24 @@ function GroundLocomotion.headingFromCFrame(cf)
 	return math.atan2(-f.X, -f.Z)
 end
 
+function GroundLocomotion.ApplyHumanoidStatePolicy(hum, cfg)
+	if not hum or not hum.Parent then return end
+	local allowed = (cfg and cfg.HumanoidAllowedStates) or {
+		Running = true,
+		Freefall = true,
+		Landed = true,
+		Dead = true,
+		Physics = true,
+	}
+	for _, st in ipairs(Enum.HumanoidStateType:GetEnumItems()) do
+		if st ~= Enum.HumanoidStateType.None then
+			pcall(function()
+				hum:SetStateEnabled(st, allowed[st.Name] == true)
+			end)
+		end
+	end
+end
+
 function GroundLocomotion.new(config, hrp, hum, ao)
 	local self = setmetatable({}, GroundLocomotion)
 	self.cfg = config
@@ -37,9 +55,7 @@ function GroundLocomotion:Enter(yawOverride, preserveCarrySpeed)
 	self.hum.AutoRotate = false
 	self.hum.PlatformStand = false
 	self.hum.HipHeight = self.cfg.GroundHipHeight
-	self.hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-	self.hum:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
-	self.hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+	GroundLocomotion.ApplyHumanoidStatePolicy(self.hum, self.cfg)
 	self.hum.EvaluateStateMachine = true
 	self.hum:ChangeState(Enum.HumanoidStateType.Running)
 

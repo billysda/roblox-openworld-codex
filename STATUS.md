@@ -1,3 +1,28 @@
+# 2026-11-29 — Gran Wyvern V041 — Estabilidad Desmontado y Fidelidad HTTYD (sincronizado en Studio + Git)
+
+- **Estado:** Implementado y verificado en **Studio (`Edit` limpio tras Play)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v041-physical-visual-stability` (desde `feat/wyvern-v040-decoupled-architecture` `1647e08`). Place **no publicado**; requiere **prueba visual manual humana** en viewport enfocado de Studio.
+- **Informe completo, causa raíz y mediciones antes/después:** Ver [V041_STABILITY_AND_HTTYD_FIDELITY.md](docs/wyvern/V041_STABILITY_AND_HTTYD_FIDELITY.md).
+- **Archivos tocados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/WyvernV040Config.lua` (`eb966a4f...`)
+  - `src/WyvernFlightV040/ReplicatedStorage/Shared/Motion/GroundLocomotion.lua` (`3dde4121...`)
+  - `src/WyvernFlightV040/ServerScriptService/WyvernBootstrap.server.lua` (`0878fc0a...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonRigReplicator.lua` (`86c6e448...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonRotation.lua` (`c33b645d...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/WyvernClientMain.client.lua` (`dda0d071...`)
+  - `ReplicatedStorage.WyvernV040.Assets.WyvernVisualRig` (`Scale = 0.051186606288`) & `Workspace.wyvernfbx.HumanoidRootPart` (`Y = 44.1882`, `Elasticity = 0.0`, `Friction = 0.85`).
+  - `docs/wyvern/V041_STABILITY_AND_HTTYD_FIDELITY.md` y `STATUS.md`.
+- **Qué cambió (Causa raíz resuelta):**
+  - Causa raíz: `WyvernVisualRig` se había creado como `Model` nuevo con `Scale = 1.0000` en lugar de `0.051186606288` (`wyvernfbx:GetScale()`). Como `Animator` escala las traslaciones de `Pose.CFrame` por `Model:GetScale()`, `Idle2`/`Run`/`FlightLoop` amplificaban el movimiento FBX de `Cadera_01` a `19.536×`, elevando la malla `23..65` studs sobre el suelo con `42.08` studs de oscilación vertical por ciclo mientras el `HRP` físico seguía quieto (`d = 0.0000`).
+  - Aplicada `Scale = 0.051186606288` al contenedor `WyvernVisualRig` sin alterar tamaños ni poses, más guarda en `DragonRigReplicator`, `CustomPhysicalProperties` (`Elasticity = 0.0, Friction = 0.85`), política de estados `Humanoid` estilo `HumanoidStatesClient` de HTTYD en servidor y cliente, `settleGroundedState()` en servidor al aparcar/desmontar, y helper único `applyVisualPivot` en `DragonRotation`.
+  - Mediciones en Play Solo: `Cadera_01` en `Idle2` pasó de `63.89..105.97 (d=42.08)` a `45.07..47.23 (d=2.15)` sobre plataforma `Y=40.288`; `HRP` y `RigRoot` `d=0.0000` tanto al aparecer como tras desmontar en 2 ciclos Config B (`ClientDelegated`) y 1 ciclo Config A (`Server`).
+  - `FlightCamera` V031 conservada intacta (`SHA-256 = f24a9047b5b31b4a2e99ca96b020b7cff4a7ef0abcc2be3f90a41ac2a18f1a0d`, `Enabled = true`).
+- **Qué falta probar:**
+  - Prueba manual interactiva humana en Studio Play (confirmación visual continua con teclado y ratón reales al caminar, despegar, aterrizar y desmontar).
+- **Riesgos conocidos:**
+  - En Config B si el jugador pulsa `X` inmediatamente en el mismo instante del toque terrestre antes de replicarse la desaceleración vertical (`|VelY| > 10`), `MountAuthority` puede rechazar una vez con `VERTICAL_VELOCITY` hasta estabilizar ~0.2 s después.
+
+---
+
 # 2026-11-29 — Gran Wyvern V040 — Decoupled Dragon Architecture (sincronizado en Studio + Git)
 
 - **Estado:** Implementado en **Studio (`Edit` limpio verificado tras Play)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v040-decoupled-architecture` (desde `feat/wyvern-flight-v032-seamless-landing` `e559cf6`). Place **no publicado**; requiere **prueba manual humana** (teclado/ratón/ratón libre en viewport enfocado).

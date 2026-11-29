@@ -14,6 +14,7 @@ assert(wyvV040, "[WyvernV040 Server] Falta ReplicatedStorage.WyvernV040")
 local Config = require(wyvV040:WaitForChild("Config"):WaitForChild("WyvernV040Config"))
 local DragonAttributes = require(wyvV040:WaitForChild("Shared"):WaitForChild("DragonAttributes"))
 local DragonController = require(wyvV040:WaitForChild("Shared"):WaitForChild("Motion"):WaitForChild("DragonController"))
+local GroundLocomotion = require(wyvV040:WaitForChild("Shared"):WaitForChild("Motion"):WaitForChild("GroundLocomotion"))
 local MountAuthority = require(script.Parent:WaitForChild("MountAuthority"))
 local ServerSanityValidator = require(script.Parent:WaitForChild("ServerSanityValidator"))
 
@@ -76,6 +77,10 @@ hrp.CanQuery = true
 hrp.Massless = false
 hrp.RootPriority = 127
 hrp.CollisionGroup = Config.CollisionGroupDragon
+if Config.ColliderPhysicalProperties then
+	local cp = Config.ColliderPhysicalProperties
+	hrp.CustomPhysicalProperties = PhysicalProperties.new(cp.Density, cp.Friction, cp.Elasticity, cp.FrictionWeight, cp.ElasticityWeight)
+end
 
 dtRoot.CanCollide = false
 dtRoot.CanTouch = false
@@ -93,6 +98,7 @@ dragonHum.RequiresNeck = false
 dragonHum.AutomaticScalingEnabled = false
 dragonHum.AutoRotate = false
 dragonHum.HipHeight = Config.GroundHipHeight
+GroundLocomotion.ApplyHumanoidStatePolicy(dragonHum, Config)
 
 local att = hrp:FindFirstChild("WyvernFlightAttachment")
 if not att then
@@ -188,13 +194,14 @@ local function clearInputs()
 	serverInputs.aimPitch = 0
 end
 
-local function parkEntityGrounded()
+local function settleGroundedState()
 	clearInputs()
-	for _, p in ipairs(wyvern:GetDescendants()) do
-		if p:IsA("BasePart") then p.Anchored = false end
-	end
 	mountAuth:EnforceServerOwnership()
-	serverController:ParkOnGround()
+	local yaw = GroundLocomotion.headingFromCFrame(hrp.CFrame)
+	hrp.CFrame = CFrame.new(hrp.Position) * CFrame.fromEulerAnglesYXZ(0, yaw, 0)
+	hrp.AssemblyLinearVelocity = Vector3.new(0, math.min(0, hrp.AssemblyLinearVelocity.Y), 0)
+	hrp.AssemblyAngularVelocity = Vector3.zero
+	serverController:ParkOnGround(yaw)
 	dtRoot:SetAttribute("Rep_MotionState", "GROUNDED_IDLE")
 	dtRoot:SetAttribute("Rep_FlightState", "IDLE")
 	dtRoot:SetAttribute("Rep_FlightSpeed", 0)
@@ -202,6 +209,13 @@ local function parkEntityGrounded()
 	dtRoot:SetAttribute("Rep_FlightRoll", 0)
 	dtRoot:SetAttribute("Rep_IsBoosting", false)
 	validator:ResetBaseline()
+end
+
+local function parkEntityGrounded()
+	for _, p in ipairs(wyvern:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored = false end
+	end
+	settleGroundedState()
 end
 
 local function resetToAerialSpawn()
@@ -264,18 +278,9 @@ mountAuth.callbacks.OnMounted = function(player, char, _sid)
 end
 
 mountAuth.callbacks.OnDismounted = function(_reason, _prevRider)
-	clearInputs()
 	serverController:SetRiderExcluded(nil)
 	dtRoot:SetAttribute(DragonAttributes.SyncOwnerUserId, 0)
-	mountAuth:EnforceServerOwnership()
-	serverController:ParkOnGround()
-	dtRoot:SetAttribute("Rep_MotionState", "GROUNDED_IDLE")
-	dtRoot:SetAttribute("Rep_FlightState", "IDLE")
-	dtRoot:SetAttribute("Rep_GroundSpeed", 0)
-	dtRoot:SetAttribute("Rep_FlightSpeed", 0)
-	dtRoot:SetAttribute("Rep_FlightRoll", 0)
-	dtRoot:SetAttribute("Rep_IsBoosting", false)
-	validator:ResetBaseline()
+	settleGroundedState()
 end
 
 dtRoot:GetAttributeChangedSignal(DragonAttributes.PhysicsAuthorityMode):Connect(function()

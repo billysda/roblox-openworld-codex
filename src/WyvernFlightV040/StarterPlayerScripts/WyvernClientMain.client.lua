@@ -24,6 +24,7 @@ assert(wyvV040, "[WyvernV040 Client] Falta ReplicatedStorage.WyvernV040")
 local Config = require(wyvV040:WaitForChild("Config"):WaitForChild("WyvernV040Config"))
 local DragonAttributes = require(wyvV040.Shared.DragonAttributes)
 local DragonController = require(wyvV040.Shared.Motion.DragonController)
+local GroundLocomotion = require(wyvV040.Shared.Motion.GroundLocomotion)
 local remotes = wyvV040:WaitForChild("Remotes", 15)
 
 local DragonRigReplicator = require(script.Parent:WaitForChild("DragonRigReplicator"))
@@ -167,6 +168,10 @@ local function watchWyvern(wyv)
 	end
 
 	replicator:AttachToDragon(wyv)
+	local hum = wyv:WaitForChild("Humanoid", 10)
+	if hum and hum:IsA("Humanoid") then
+		GroundLocomotion.ApplyHumanoidStatePolicy(hum, Config)
+	end
 	local dtRoot = wyv:WaitForChild("DT_Root", 10)
 	if dtRoot then
 		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal(DragonAttributes.MountState):Connect(reconcileClientControl))

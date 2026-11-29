@@ -18,6 +18,21 @@ local WyvernV040Config = {
 	-- 1. CALIBRACION FISICA DEL COLISIONADOR (dimensiones reales torso Wyvern)
 	-- =========================================================================
 	ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+	ExpectedRigScale = 0.051186606288, -- escala original de wyvernfbx/Pristine requerida por Animator
+	ColliderPhysicalProperties = {
+		Density = 0.70,
+		Friction = 0.85,
+		Elasticity = 0.0,
+		FrictionWeight = 1.0,
+		ElasticityWeight = 1.0,
+	},
+	HumanoidAllowedStates = {
+		Running = true,
+		Freefall = true,
+		Landed = true,
+		Dead = true,
+		Physics = true,
+	},
 	GroundHipHeight = 2.50, -- centro HRP en tierra = 2.50 + 1.40 = 3.90 studs (coincide con Config A)
 	AirHipHeight = 0.0,
 	DTRootOffsetFromHRP = Vector3.new(0, -1.2300949, 0),

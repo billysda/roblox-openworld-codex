@@ -36,6 +36,13 @@ function DragonRotation:SetExcludeList(list)
 	self.rayParams.FilterDescendantsInstances = list
 end
 
+local function applyVisualPivot(self, hrpCF, targetRot, airBlend)
+	local restCenterHeight = self.cfg.GroundHipHeight + self.cfg.ColliderSize.Y * 0.5
+	local pivotWorld = hrpCF.Position - Vector3.new(0, restCenterHeight * (1 - airBlend), 0)
+	local localOffset = Vector3.new(0, restCenterHeight * (1 - airBlend), 0) + self.cfg.VisualRootOffsetFromHRP
+	self.rigRoot.CFrame = (CFrame.new(pivotWorld) * targetRot) * CFrame.new(localOffset)
+end
+
 function DragonRotation:StepRender(dt, isGrounded, isLocalVisible, headingDeltaDegPerSec)
 	if not self.hrp or not self.hrp.Parent or not self.rigRoot or not self.rigRoot.Parent then
 		return CFrame.identity
@@ -77,12 +84,7 @@ function DragonRotation:StepRender(dt, isGrounded, isLocalVisible, headingDeltaD
 		self.currentSlopeAttitude = slopeCF
 
 		local combinedRot = (smoothYawRot * slopeCF).Rotation
-		local restCenterHeight = cfg.GroundHipHeight + cfg.ColliderSize.Y * 0.5
-		local groundPivotWorld = hrpCF.Position - Vector3.new(0, restCenterHeight * (1 - airBlend), 0)
-		local localOffsetFromPivot = Vector3.new(0, restCenterHeight * (1 - airBlend), 0) + cfg.VisualRootOffsetFromHRP
-
-		local finalCF = (CFrame.new(groundPivotWorld) * combinedRot) * CFrame.new(localOffsetFromPivot)
-		self.rigRoot.CFrame = finalCF
+		applyVisualPivot(self, hrpCF, combinedRot, airBlend)
 		return combinedRot
 	else
 		self.slopeSpring.Speed = 14.0
@@ -93,13 +95,7 @@ function DragonRotation:StepRender(dt, isGrounded, isLocalVisible, headingDeltaD
 		self.rotSpring.Speed = 18.0
 		self.rotSpring.Target = hrpCF.Rotation
 		local smoothAirRot = (self.rotSpring:Step(dt) * remSlope).Rotation
-
-		local restCenterHeight = cfg.GroundHipHeight + cfg.ColliderSize.Y * 0.5
-		local pivotWorld = hrpCF.Position - Vector3.new(0, restCenterHeight * (1 - airBlend), 0)
-		local localOffset = Vector3.new(0, restCenterHeight * (1 - airBlend), 0) + cfg.VisualRootOffsetFromHRP
-
-		local finalCF = (CFrame.new(pivotWorld) * smoothAirRot) * CFrame.new(localOffset)
-		self.rigRoot.CFrame = finalCF
+		applyVisualPivot(self, hrpCF, smoothAirRot, airBlend)
 		return smoothAirRot
 	end
 end
