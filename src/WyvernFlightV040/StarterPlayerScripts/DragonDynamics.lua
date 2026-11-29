@@ -30,7 +30,7 @@ function DragonDynamics.new(config, wyvern, hrp, dtRoot, dragonRig)
 	self.rotation = DragonRotation.new(config, wyvern, hrp, self.rigRoot, self.excludeParams)
 	self.animations = DragonAnimations.new(config, dragonRig, dtRoot)
 	self.mountSync = DragonMountSync.new(config, hrp, self.rigRoot)
-	self.ik = DragonIK.new(config, dragonRig, hrp, self.rigRoot)
+	self.ik = DragonIK.new(config, dragonRig, hrp, self.rigRoot, dtRoot)
 
 	self.cachedRiderChar = nil
 	self.lastMotionState = "GROUNDED_IDLE"
@@ -133,7 +133,9 @@ function DragonDynamics:StepRender(dt)
 
 	local vel = self.hrp.AssemblyLinearVelocity
 	local realHoriz = Vector3.new(vel.X, 0, vel.Z).Magnitude
-	self.animations:Update(st.motionState, math.max(realHoriz, st.groundSpeed), math.max(vel.Magnitude, st.airSpeed), st.isBoosting, st.isLocalRider)
+	local isMounted = (st.uid ~= nil and st.uid > 0)
+	self.animations:Update(dt, st.motionState, math.max(realHoriz, st.groundSpeed), math.max(vel.Magnitude, st.airSpeed), st.isBoosting, st.isLocalRider, isMounted)
+	st.animInfo = self.animations:GetIKMixInfo()
 
 	local procEnabled = self.dtRoot:GetAttribute(DragonAttributes.ProceduralMotionEnabled) ~= false
 	if procEnabled then

@@ -54,12 +54,13 @@ local function findNearestPlayerTarget(originPos, maxRange, forwardUnit)
 	return bestPos
 end
 
-function DragonIK.new(config, rigModel, hrp, rigRoot)
+function DragonIK.new(config, rigModel, hrp, rigRoot, dtRoot)
 	local self = setmetatable({}, DragonIK)
 	self.cfg = config
 	self.rig = rigModel
 	self.hrp = hrp
 	self.rigRoot = rigRoot
+	self.dtRoot = dtRoot
 
 	self.headIK = nil
 	self.lookTarget = nil
@@ -185,7 +186,8 @@ end
 
 function DragonIK:_computeDesiredHeadGoal(st, rigCF)
 	local cfg = self.cfg
-	if not cfg.HeadIKEnabled or not self.headIK or not self.lookTarget then
+	local headEnabled = (cfg.HeadIKEnabled == true) and (not self.dtRoot or self.dtRoot:GetAttribute("Wyvern_HeadIKEnabled") ~= false)
+	if not headEnabled or not self.headIK or not self.lookTarget then
 		return CFrame.identity, 0.0
 	end
 
@@ -198,6 +200,9 @@ function DragonIK:_computeDesiredHeadGoal(st, rigCF)
 	local isMounted = (st.uid and st.uid > 0)
 	local ms = st.motionState or "GROUNDED_IDLE"
 	local isAir = (ms == "FLIGHT" or ms == "TAKEOFF")
+	local animInfo = st.animInfo or { animName = "Idle1", idlePhase = "IDLE1", headIKScale = 1.0, tailScale = 1.0 }
+	local headIKScale = math.clamp(animInfo.headIKScale or 1.0, 0.0, 1.0)
+	local allowGroundPitch = (ms == "GROUNDED_IDLE") and (animInfo.animName == "Idle1") and (animInfo.idlePhase == "IDLE1")
 
 	if not isMounted then
 		local effPos = self.endEffector and self.endEffector.TransformedWorldCFrame.Position or rigCF.Position
@@ -209,15 +214,20 @@ function DragonIK:_computeDesiredHeadGoal(st, rigCF)
 		if rigFwd:Dot(dir.Unit) < 0 then
 			dir = mirrorAcrossForward(dir, rigFwd)
 		end
-		return self:_computeClampedRelLook(rigCF, dir, true), (cfg.HeadIKWeightUnmounted or 0.32)
+		local baseUnmountedW = (ms == "GROUNDED_IDLE")
+			and ((cfg.HeadIKWeightIdle1Unmounted or 0.62) * headIKScale)
+			or (cfg.HeadIKWeightUnmounted or 0.32)
+		return self:_computeClampedRelLook(rigCF, dir, true), baseUnmountedW
 	end
 
 	-- Base de peso segun estado de locomocion y animacion activa
 	local targetWeight
 	if not isAir then
-		targetWeight = (ms == "GROUNDED_RUN" or ms == "GROUND_RECOVERY")
-			and (cfg.HeadIKWeightRun or 0.48)
-			or (cfg.HeadIKWeightIdle or 0.28)
+		if ms == "GROUNDED_RUN" or ms == "GROUND_RECOVERY" then
+			targetWeight = cfg.HeadIKWeightRun or 0.48
+		else
+			targetWeight = (cfg.HeadIKWeightIdle1Mounted or 0.56) * headIKScale
+		end
 	else
 		targetWeight = st.isHovering and (cfg.HeadIKWeightHover or 0.65) or (cfg.HeadIKWeightFlight or 0.72)
 		local pitchDeg = st.pitchDeg or 0
@@ -233,7 +243,7 @@ function DragonIK:_computeDesiredHeadGoal(st, rigCF)
 
 	-- Solo el jinete local orienta la cabeza hacia su camara; observadores miran rumbo de vuelo
 	local lookDir = rigFwd
-	local allowPitch = isAir
+	local allowPitch = isAir or allowGroundPitch
 	if st.isLocalRider then
 		local cam = Workspace.CurrentCamera
 		if cam then
@@ -284,7 +294,8 @@ function DragonIK:StepRender(dt, st, rigCF)
 		end
 
 		local clampedW = math.clamp(self.headWeight, 0.0, 1.0)
-		self.headIK.Enabled = (cfg.HeadIKEnabled == true) and (clampedW > 0.001)
+		local headEnabled = (cfg.HeadIKEnabled == true) and (not self.dtRoot or self.dtRoot:GetAttribute("Wyvern_HeadIKEnabled") ~= false)
+		self.headIK.Enabled = headEnabled and (clampedW > 0.001)
 		self.headIK.Weight = clampedW
 
 		local dist = cfg.HeadIKLookDistance or 30.0
@@ -327,9 +338,11 @@ function DragonIK:StepRender(dt, st, rigCF)
 	local maxGroundPitch = math.rad(cfg.TailGroundPitchMaxDeg or 6.0)
 
 	if not isAir then
+		local tailMix = st.animInfo and st.animInfo.tailScale or 1.0
+		local idleTailScale = (ms == "GROUNDED_IDLE") and ((cfg.TailIdleMotionScale or 0.65) * tailMix) or 1.0
 		-- Giro a la derecha -> dHeading < 0 -> yawZ < 0 curva la punta hacia +X (derecha)
-		self.tailGroundYawSpring.Target = math.clamp((dHeading / dt) * 0.16, -maxGroundYaw, maxGroundYaw)
-		self.tailGroundPitchSpring.Target = math.clamp(-(dPitch / dt) * 0.10, -maxGroundPitch, maxGroundPitch)
+		self.tailGroundYawSpring.Target = math.clamp((dHeading / dt) * 0.16 * idleTailScale, -maxGroundYaw, maxGroundYaw)
+		self.tailGroundPitchSpring.Target = math.clamp(-(dPitch / dt) * 0.10 * idleTailScale, -maxGroundPitch, maxGroundPitch)
 		self.tailAirYawSpring.Target = 0.0
 		self.tailAirPitchSpring.Target = 0.0
 	else
@@ -368,10 +381,16 @@ function DragonIK:StepPreSimulation(_dt)
 		return
 	end
 
-	self.tailActive = true
 	local gW = math.clamp(self.tailBlendSpring.Position, 0, 1)
 	local yawZ = self.tailGroundYawSpring.Position * gW + self.tailAirYawSpring.Position * (1.0 - gW)
 	local pitchX = self.tailGroundPitchSpring.Position * gW + self.tailAirPitchSpring.Position * (1.0 - gW)
+	if math.abs(yawZ) < 1e-4 and math.abs(pitchX) < 1e-4 then
+		if self.tailActive then
+			self:RestoreTail()
+		end
+		return
+	end
+	self.tailActive = true
 
 	local count = #self.tailRecords
 	local sumW = 0.0

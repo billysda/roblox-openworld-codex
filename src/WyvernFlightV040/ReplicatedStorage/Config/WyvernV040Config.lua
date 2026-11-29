@@ -152,6 +152,7 @@ local WyvernV040Config = {
 	VisualMountMaxOffsetStuds = 0.90,
 
 	Animations = {
+		Idle1 = "", -- si vacio, registra ReplicatedStorage.WyvernV040.Assets.WyvernIdle1 en Studio; pegar rbxassetid:// permanente al publicar
 		Idle2 = "rbxassetid://75734758471783",
 		Run = "rbxassetid://100248502571220",
 		FlightLoop = "rbxassetid://96071143174783",
@@ -217,6 +218,25 @@ local WyvernV040Config = {
 	TailHoverMinSpeed = 12.0,
 	TailSpringSpeed = 9.0,
 	TailSpringDamper = 0.95,
+
+	-- =========================================================================
+	-- 9. V043: AMBIENT IDLE BLENDING (Idle1 base + Idle2 ambiental) E IK DINAMICO
+	-- =========================================================================
+	AmbientIdleEnabled = true,
+	AmbientIdleMinIntervalSec = 30.0,
+	AmbientIdleMaxIntervalSec = 60.0,
+	AmbientIdleMountedEnabled = true,
+	AmbientIdleMountedIntervalMultiplier = 1.6, -- prioriza Idle2 ambiental desmontado espaciandolo cuando va montado
+	AmbientIdlePreFadeSec = 0.45,               -- atenua IK progresivamente antes de iniciar Idle2
+	AmbientIdleEnterFadeSec = 0.50,
+	AmbientIdleExitFadeSec = 0.55,
+	AmbientIdleInterruptFadeSec = 0.22,
+
+	HeadIKWeightIdle1Mounted = 0.56,
+	HeadIKWeightIdle1Unmounted = 0.62,
+	HeadIKWeightIdle2SuppressionFactor = 0.10,
+	TailIdleMotionScale = 0.65,
+	TailIdle2SuppressionFactor = 0.20,
 }
 
 return WyvernV040Config

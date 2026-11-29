@@ -1,3 +1,27 @@
+# 2026-11-29 — Gran Wyvern V043 — Ambient Idle & Animation Blending (sincronizado en Studio + Git)
+
+- **Estado:** Implementado y verificado mediante pruebas rápidas automatizadas en **Studio (`Play Solo` -> `Edit` limpio)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v043-ambient-idle` (desde `feat/wyvern-v042-dynamic-mount-ik` `17f11cd`). **Place no publicado**, **`WyvernIdle1` y `WyvernPlayerMounted` sin publicar**; requiere **prueba visual y aprobación humana** en viewport enfocado de Studio.
+- **Documentación completa y guía de publicación manual:** Ver [V043_AMBIENT_IDLE_AND_BLENDING.md](docs/wyvern/V043_AMBIENT_IDLE_AND_BLENDING.md).
+- **Archivos tocados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/WyvernV040Config.lua` (`9326` B, `CRC32 F134BFAE`, `SHA-256 724E7995...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonAnimations.lua` (`10837` B, `CRC32 322A0E08`, `SHA-256 AA3A5416...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonIK.lua` (`15661` B, `CRC32 182C9719`, `SHA-256 FC944115...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonDynamics.lua` (`6428` B, `CRC32 467A3838`, `SHA-256 60F005FC...`)
+  - DataModel Studio (`Edit`): `ReplicatedStorage.WyvernV040.Assets.WyvernIdle1` (`KeyframeSequence`, `101` keyframes, `4.1667 s`, `Loop = true`, `Priority = Idle` editable), conservando intactas `idle1Dragon_Roblox_Level_Ground_Scene` (`299` kf) y `idle1Dragonfbx_Skeleton|Take 001` (`4578` kf) en `ServerStorage.RBX_ANIMSAVES.wyvernfbx`, así como `WyvernPlayerMounted` editable.
+  - `docs/wyvern/V043_AMBIENT_IDLE_AND_BLENDING.md` y `STATUS.md`.
+- **Qué cambió:**
+  - **Recuperación y validación de `Idle1`:** Comprobado que `idle1Dragon_Roblox_Level_Ground_Scene` presentaba escala `1/100` de `Cadera_01` + corte en `f103` (`48.53°`) que hundía las patas `-1.79..-2.09` studs bajo el suelo; extraído el ciclo tranquilo original `Take[2..102]` (`101` frames, `4.1667 s`, cierre `0.02°`) de `idle1Dragonfbx_Skeleton|Take 001` aplicando únicamente la transformación rígida validada en `Idle2` (`Idle2[1].Cadera_01 * Take[339].Cadera_01:Inverse()`). Patas en suelo (`+0.873..+0.879 st` sobre `FloorY = 40.288`), `82/82` huesos y `Mount1_1` (`1.1°..5.0°` pitch, `maxDistHRP = 8.34 st`) estables.
+  - **Sistema de reposo ambiental en `DragonAnimations`:** `Idle1` como reposo continuo base, disparo único de `Idle2` (`Looped = false`) cada `30..60 s` aleatorios (priorizado desmontado vía multiplicador `1.6x` cuando va montado), retorno suave `0.55 s` antes del fin de `Idle2`, e interrupción inmediata al moverse/correr/despegar.
+  - **Compatibilidad IK dinámica (`DragonIK` / `DragonDynamics`):** Prefade `0.45 s` que atenúa `HeadIK` y cola antes de iniciar `Idle2`, cesión de cabeza/cuello a `Idle2` (`0.10x`), recuperación gradual al volver a `Idle1` y mayor respuesta IK en `Idle1` (`0.56` montado / `0.62` desmontado) sin modificar `FlightCamera.client.lua` (`F24A9047...`), `Scale = 0.051186606288` ni controladores físicos.
+  - **Pruebas en Play Solo (con intervalo temporal corto restaurado luego a `30..60 s`):** `Idle1` base + patas en tierra (`HRP dY=0.0000`), `HeadIK OFF` (`0.000`) / `ON` mirando jugador (`SnoutDot=0.937`), ciclo `Idle1 -> PreFade (0.291) -> Idle2 (0.062) -> Idle1 (0.617)`, montura `Mount1_1` en `Idle1` (`0.0100 st / 0.07°`) e `Idle2` (`0.0794 st / 0.81°`), interrupción inmediata a `Run` (`0.35 s`), `FlightLoop` + cola (`+0.24 / -0.77 st`), desmontura limpia a `Idle1` (`SanityStrikes=0`, `Owner=nil`, `0` errores Wyvern en `Output`).
+- **Qué falta probar:**
+  - Verificación visual humana en viewport activo de Roblox Studio (`Idle1`, `Idle2` ambiental tras `30..60 s`, seguimiento de cabeza, montura, interrupción, vuelo y desmontura), ya que en esta sesión tras la reconexión las capturas remotas captaron la capa HUD sobre fondo de viewport inactivo sin refresco 3D.
+  - Publicación manual de `WyvernIdle1` y `WyvernPlayerMounted` y asignación de sus IDs permanentes en `WyvernV040Config`.
+- **Riesgos conocidos:**
+  - Mientras `Animations.Idle1 == ""` o `RiderMountedAnimationId == ""`, las secuencias registradas con `KeyframeSequenceProvider:RegisterKeyframeSequence` son locales en Studio/cliente; para multijugador publicado requieren publicación como assets permanentes bajo el propietario del Place.
+
+---
+
 # 2026-11-29 — Gran Wyvern V042 — Dynamic Mount 6-DOF, Animación R15, Head IK & Cola Procedural (sincronizado en Studio + Git)
 
 - **Estado:** Implementado y verificado mediante pruebas rápidas de telemetría y capturas de calibración en **Studio (`Play Solo` -> `Edit` limpio)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v042-dynamic-mount-ik` (desde `feat/wyvern-v041-physical-visual-stability` `b36f6c5`). **Place no publicado** y **`WyvernPlayerMounted` sin publicar**; requiere **prueba visual y aprobación humana** en viewport enfocado de Studio.
