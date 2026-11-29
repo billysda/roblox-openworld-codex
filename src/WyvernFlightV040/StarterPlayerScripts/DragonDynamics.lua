@@ -1,5 +1,5 @@
 -- DragonDynamics.lua
--- Orquesta rotacion visual, animaciones locales, sincronizacion acotada de montura e IK procedural en cliente.
+-- V042: Orquesta rotacion visual, animaciones locales, montura dinamica 6-DOF e IK (cabeza LookAt + cola procedural).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +11,7 @@ local GroundSensor = require(wyvV040.Shared.GroundSensor)
 local DragonRotation = require(script.Parent.DragonRotation)
 local DragonAnimations = require(script.Parent.DragonAnimations)
 local DragonMountSync = require(script.Parent.DragonMountSync)
-local DragonIKStub = require(script.Parent.DragonIKStub)
+local DragonIK = require(script.Parent.DragonIK)
 
 local DragonDynamics = {}
 DragonDynamics.__index = DragonDynamics
@@ -30,13 +30,10 @@ function DragonDynamics.new(config, wyvern, hrp, dtRoot, dragonRig)
 	self.rotation = DragonRotation.new(config, wyvern, hrp, self.rigRoot, self.excludeParams)
 	self.animations = DragonAnimations.new(config, dragonRig, dtRoot)
 	self.mountSync = DragonMountSync.new(config, hrp, self.rigRoot)
-	self.ik = DragonIKStub.new(self.rigRoot)
+	self.ik = DragonIK.new(config, dragonRig, hrp, self.rigRoot)
 
 	self.cachedRiderChar = nil
 	self.lastMotionState = "GROUNDED_IDLE"
-	self.lastYawRateDeg = 0.0
-	self.lastTurnIntent = 0.0
-	self.lastPitchIntent = 0.0
 	self.visible = true
 	return self
 end
@@ -74,32 +71,33 @@ end
 function DragonDynamics:_readEffectiveState()
 	local dtRoot = self.dtRoot
 	local uid = dtRoot:GetAttribute(DragonAttributes.RiderUserId) or 0
-	local isMountActive = dtRoot:GetAttribute(DragonAttributes.MountState) == "MOUNTED"
+	local mountState = tostring(dtRoot:GetAttribute(DragonAttributes.MountState) or "UNMOUNTED")
+	local isMountActive = (mountState == "MOUNTED")
 	local isLocalRider = isMountActive and (uid == Players.LocalPlayer.UserId)
 	local authMode = dtRoot:GetAttribute(DragonAttributes.PhysicsAuthorityMode) or self.cfg.PhysicsAuthorityMode
-
 	local useLocalClientAttrs = (authMode == "ClientDelegated" and isLocalRider)
-	local motionState
-	local airSpeed
-	local groundSpeed
-	local yawRate
-	local isBoosting
 
+	local motionState, airSpeed, groundSpeed, yawRate, pitchDeg, isBoosting, isHovering
 	if useLocalClientAttrs then
 		motionState = tostring(dtRoot:GetAttribute(DragonAttributes.MotionState) or "GROUNDED_IDLE")
 		airSpeed = tonumber(dtRoot:GetAttribute(DragonAttributes.FlightSpeed)) or 0
 		groundSpeed = tonumber(dtRoot:GetAttribute(DragonAttributes.GroundSpeed)) or 0
 		yawRate = tonumber(dtRoot:GetAttribute(DragonAttributes.FlightHeadingDeltaPerSecond)) or 0
+		pitchDeg = tonumber(dtRoot:GetAttribute(DragonAttributes.FlightPitch)) or 0
 		isBoosting = dtRoot:GetAttribute(DragonAttributes.FlightIsBoosting) == true
+		isHovering = dtRoot:GetAttribute(DragonAttributes.IsHovering) == true
 	else
 		motionState = tostring(dtRoot:GetAttribute("Rep_MotionState") or dtRoot:GetAttribute(DragonAttributes.MotionState) or "GROUNDED_IDLE")
 		airSpeed = tonumber(dtRoot:GetAttribute("Rep_FlightSpeed") or dtRoot:GetAttribute(DragonAttributes.FlightSpeed)) or 0
 		groundSpeed = tonumber(dtRoot:GetAttribute("Rep_GroundSpeed") or dtRoot:GetAttribute(DragonAttributes.GroundSpeed)) or 0
 		yawRate = tonumber(dtRoot:GetAttribute("Rep_HeadingDelta") or dtRoot:GetAttribute(DragonAttributes.FlightHeadingDeltaPerSecond)) or 0
+		pitchDeg = tonumber(dtRoot:GetAttribute("Rep_FlightPitch") or dtRoot:GetAttribute(DragonAttributes.FlightPitch)) or 0
 		isBoosting = (dtRoot:GetAttribute("Rep_IsBoosting") == true) or (dtRoot:GetAttribute(DragonAttributes.FlightIsBoosting) == true)
+		isHovering = (motionState == "FLIGHT" and airSpeed <= 3.0)
 	end
 
 	return {
+		mountState = mountState,
 		isLocalRider = isLocalRider,
 		uid = uid,
 		isClientDelegatedOwner = useLocalClientAttrs,
@@ -107,23 +105,20 @@ function DragonDynamics:_readEffectiveState()
 		airSpeed = airSpeed,
 		groundSpeed = groundSpeed,
 		yawRate = yawRate,
+		pitchDeg = pitchDeg,
 		isBoosting = isBoosting,
-		turnIntent = tonumber(dtRoot:GetAttribute(DragonAttributes.FlightAimTurnIntent)) or 0,
-		pitchIntent = tonumber(dtRoot:GetAttribute(DragonAttributes.FlightAimPitchIntent)) or 0,
+		isHovering = isHovering,
 	}
 end
 
 function DragonDynamics:StepPreSimulation(dt)
 	if not self.visible or not self.dtRoot.Parent then return end
 	local procEnabled = self.dtRoot:GetAttribute(DragonAttributes.ProceduralMotionEnabled) ~= false
-	self.ik:StepPreSimulation(
-		dt,
-		procEnabled,
-		self.lastMotionState,
-		self.lastYawRateDeg,
-		self.lastTurnIntent,
-		self.lastPitchIntent
-	)
+	if procEnabled then
+		self.ik:StepPreSimulation(dt)
+	else
+		self.ik:RestoreTail()
+	end
 end
 
 function DragonDynamics:StepRender(dt)
@@ -132,9 +127,6 @@ function DragonDynamics:StepRender(dt)
 	self:_refreshRayExclusions()
 	local st = self:_readEffectiveState()
 	self.lastMotionState = st.motionState
-	self.lastYawRateDeg = st.yawRate
-	self.lastTurnIntent = st.turnIntent
-	self.lastPitchIntent = st.pitchIntent
 
 	local isGrounded = (st.motionState == "GROUNDED_IDLE" or st.motionState == "GROUNDED_RUN" or st.motionState == "GROUND_RECOVERY")
 	self.rotation:StepRender(dt, isGrounded, st.isLocalRider, st.yawRate)
@@ -143,7 +135,16 @@ function DragonDynamics:StepRender(dt)
 	local realHoriz = Vector3.new(vel.X, 0, vel.Z).Magnitude
 	self.animations:Update(st.motionState, math.max(realHoriz, st.groundSpeed), math.max(vel.Magnitude, st.airSpeed), st.isBoosting, st.isLocalRider)
 
-	self.mountSync:UpdateVisual(st.uid, st.isClientDelegatedOwner)
+	local procEnabled = self.dtRoot:GetAttribute(DragonAttributes.ProceduralMotionEnabled) ~= false
+	if procEnabled then
+		self.ik:StepRender(dt, st, self.rigRoot.CFrame)
+	elseif self.ik.headIK then
+		self.ik.headIK.Enabled = false
+		self.ik.headIK.Weight = 0
+	end
+
+	-- Sincronizacion de montura tras rotacion, animaciones y actualizacion de objetivo IK
+	self.mountSync:UpdateVisual(st.uid, st.isClientDelegatedOwner, st.mountState)
 end
 
 function DragonDynamics:Destroy()

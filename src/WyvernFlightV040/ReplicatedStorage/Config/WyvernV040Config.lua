@@ -174,6 +174,49 @@ local WyvernV040Config = {
 
 	SpawnPosition = Vector3.new(0, 300.0, 0),
 	SpawnHeading = Vector3.new(0, 0, -1),
+
+	-- =========================================================================
+	-- 8. V042: MONTURA DINAMICA 6-DOF, ANIMACION JINETE, IK CABEZA Y COLA
+	-- =========================================================================
+	DynamicMountEnabled = true,
+	MountAttachmentName = "Mount1_1",
+	MountParentBoneName = "Cuello_1_025",
+	MountFallbackBoneName = "Pecho_3_024",
+	MountBoneOffset = Vector3.new(0.0, 1.62, 0.88),
+	MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0), -- compensa ejes FBX (+Y adelante, +Z dorsal) a Roblox (-Z adelante, +Y dorsal)
+	MountMaxDistanceFromHRPSecurity = 10.0,         -- guardia antideformacion/anti-NaN (reemplaza el tope artificial 0.90 st)
+	RiderMountedAnimationId = "",                     -- si vacio, registra WyvernPlayerMounted local en Studio; pegar rbxassetid:// permanente al publicar
+	RiderMountedFadeSec = 0.16,
+
+	HeadIKEnabled = true,
+	HeadIKChainRoot = "Cuello_2_026",
+	HeadIKEndEffector = "Cabeza_028",
+	HeadIKEndEffectorOffsetDeg = Vector3.new(112.0, 0.0, 0.0),
+	HeadIKWeightIdle = 0.28,       -- moderado: preserva los giros amplios organicos de Idle2
+	HeadIKWeightRun = 0.48,
+	HeadIKWeightFlight = 0.72,
+	HeadIKWeightHover = 0.65,
+	HeadIKWeightDiving = 0.28,
+	HeadIKWeightBoost = 0.35,
+	HeadIKWeightUnmounted = 0.32,
+	HeadIKWeightSmoothSpeed = 6.0,
+	HeadIKUnmountedRange = 45.0,
+	HeadIKSpringSpeed = 5.5,       -- CFrameSpring (omega rad/s)
+	HeadIKSpringDamper = 0.92,
+	HeadIKMaxYawDeg = 68.0,
+	HeadIKMaxPitchUpDeg = 35.0,
+	HeadIKMaxPitchDownDeg = 42.0,
+	HeadIKCameraBackAngleDeg = 42.0,
+	HeadIKLookDistance = 30.0,
+
+	TailProceduralEnabled = true,
+	TailGroundYawMaxDeg = 18.0,
+	TailGroundPitchMaxDeg = 6.0,
+	TailAirYawMaxDeg = 26.0,
+	TailAirPitchMaxDeg = 14.0,
+	TailHoverMinSpeed = 12.0,
+	TailSpringSpeed = 9.0,
+	TailSpringDamper = 0.95,
 }
 
 return WyvernV040Config

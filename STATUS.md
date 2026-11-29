@@ -1,3 +1,30 @@
+# 2026-11-29 — Gran Wyvern V042 — Dynamic Mount 6-DOF, Animación R15, Head IK & Cola Procedural (sincronizado en Studio + Git)
+
+- **Estado:** Implementado y verificado mediante pruebas rápidas de telemetría y capturas de calibración en **Studio (`Play Solo` -> `Edit` limpio)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v042-dynamic-mount-ik` (desde `feat/wyvern-v041-physical-visual-stability` `b36f6c5`). **Place no publicado** y **`WyvernPlayerMounted` sin publicar**; requiere **prueba visual y aprobación humana** en viewport enfocado de Studio.
+- **Documentación completa y guía de publicación manual:** Ver [V042_DYNAMIC_MOUNT_IK.md](docs/wyvern/V042_DYNAMIC_MOUNT_IK.md).
+- **Archivos tocados / eliminados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/WyvernV040Config.lua` (`8324` B, `CRC32 2299AE05`, `SHA-256 869C638B...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonIK.lua` (`14555` B, `CRC32 34A5823A`, `SHA-256 D8D427A7...`, sustituye a `DragonIKStub.lua`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonMountSync.lua` (`8571` B, `CRC32 77E1B221`, `SHA-256 703396FB...`)
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonDynamics.lua` (`6309` B, `CRC32 5A8B9323`, `SHA-256 757E041C...`)
+  - Eliminado: `src/WyvernFlightV040/StarterPlayerScripts/DragonIKStub.lua` (y `DragonIKStub` en Studio `StarterPlayerScripts.WyvernV040`).
+  - DataModel Studio (`Edit`): `Mount1_1` (`Attachment`) bajo `ReplicatedStorage.WyvernV040.Assets.WyvernVisualRig...Cuello_1_025` (`Pos=(0, 1.62, 0.88)`, `EulerYXZ=(57°, 0, 0)`) y `ReplicatedStorage.WyvernV040.Assets.WyvernPlayerMounted` (`KeyframeSequence` R15 `Action` looped editable).
+  - `docs/wyvern/V042_DYNAMIC_MOUNT_IK.md` y `STATUS.md`.
+- **Qué cambió:**
+  - **Montura dinámica 6-DOF:** Reemplazado el recorte vertical `deltaY * 0.55` (`±0.90 st`) de `DragonMountSync` por seguimiento completo de posición y rotación a `Mount1_1` en `Cuello_1_025` (descartado `Pecho_3_024` por inclinación hacia atrás de `+38.2°`), manteniendo `WyvernVisualRig.Scale = 0.051186606288`, soporte Config B (`WyvernRiderMountAttachment` bajo `hrp`) y fallback observador/Config A (reparentado a `DragonRig.RootPart`), más tope de seguridad `10.0 st`.
+  - **Animación de jinete (`WyvernPlayerMounted`):** Secuencia R15 a horcajadas (`Action`, looped) reproducida por encima de `SitAnim` (`Core`) preservando `Humanoid.Sit = true`, con calibración lateral de piernas fuera de las escamas del cuello y limpieza al desmontar; carga local automática en Studio mientras `RiderMountedAnimationId == ""`.
+  - **`IKControl` cabeza/cuello (`DragonIK.lua`):** `WyvernHeadLookIK` (`LookAt`, `Cuello_2_026 -> Cabeza_028`, `EndEffectorOffset = (112°, 0, 0)`, sin tocar `Cuello_1_025`), pesos por estado (`0.28..0.72`), guardia trasera (`42°`), resorte `CFrameSpring` y seguimiento desmontado hasta `45 st`. `FlightCamera` (`F24A9047...`, `25178` B) intacta.
+  - **Cola procedural (`Cola_1_076..Cola_7_082`):** Aplicada en `PreSimulation` sobre ejes locales reales (`X` pitch, `Z` yaw) con heading XZ libre de acoplamiento Euler bajo alabeo y retorno a `FlightLoop` en Hover (`<= 12 st/s`).
+  - **Smoke verificado tras última calibración:** `Idle2` sync `0.0683 st / 0.60°`; `GROUNDED_RUN` derecha sync `0.1513 st / c7Right=+6.61 st`; `FLIGHT_R` (`-34.2° roll`) `c7Right=+1.47 st` vs `FLIGHT_L` (`+34.3° roll`) `c7Right=-1.92 st`; `SanityStrikes = 0`; consola sin errores Wyvern. (Config A observador, `IK_BACK` y desmontura/unmounted completo `0.8 s` verificados en la pasada previa justo antes del último ajuste XZ de cola.)
+- **Qué falta probar:**
+  - Prueba visual y subjetiva manual del usuario en Roblox Studio (`Idle2`, `Run`, vuelo/alabeo, cámara trasera, Hover, desmontura con `X`, y prueba multicliente opcional para observadores).
+  - Publicación manual de `WyvernPlayerMounted` y asignación de su `rbxassetid://...` en `RiderMountedAnimationId`.
+- **Riesgos conocidos:**
+  - Mientras `RiderMountedAnimationId` siga vacío (`""`), en servidores publicados reales la animación registrada en cliente con `RegisterKeyframeSequence` solo será visible localmente; para visibilidad multicliente publicada requiere publicar el asset e insertar su ID.
+  - Si un jugador pulsa `X` justo tras vuelo rápido sin desacelerar, la validación de desmontura en servidor sigue sujeta a la velocidad/estado del controlador (`GROUNDED_*`).
+
+---
+
 # 2026-11-29 — Gran Wyvern V041 — Estabilidad Desmontado y Fidelidad HTTYD (sincronizado en Studio + Git)
 
 - **Estado:** Implementado y verificado en **Studio (`Edit` limpio tras Play)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v041-physical-visual-stability` (desde `feat/wyvern-v040-decoupled-architecture` `1647e08`). Place **no publicado**; requiere **prueba visual manual humana** en viewport enfocado de Studio.
