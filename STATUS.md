@@ -1,3 +1,23 @@
+# 2026-11-29 — Gran Wyvern V040 — Decoupled Dragon Architecture (sincronizado en Studio + Git)
+
+- **Estado:** Implementado en **Studio (`Edit` limpio verificado tras Play)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v040-decoupled-architecture` (desde `feat/wyvern-flight-v032-seamless-landing` `e559cf6`). Place **no publicado**; requiere **prueba manual humana** (teclado/ratón/ratón libre en viewport enfocado).
+- **Documentación y rollback:** Ver [V040_DECOUPLED_ARCHITECTURE.md](docs/wyvern/V040_DECOUPLED_ARCHITECTURE.md) (arquitectura, SHA-256 de los 20 scripts 100% emparejados Repo↔Studio, comparativa A/B, benchmark V032 vs V040, controles y reversión completa con `E:\Games\backups\wyvern_pre_v040_v032_backup\restore_v032_to_studio.luau` + `git checkout e559cf6`).
+- **Archivos tocados:**
+  - `src/WyvernFlightV040/...` (20 módulos/scripts en `ReplicatedStorage.WyvernV040`, `ServerScriptService.WyvernV040`, `StarterPlayerScripts.WyvernV040`).
+  - `docs/wyvern/V040_DECOUPLED_ARCHITECTURE.md`
+  - `STATUS.md`
+- **Qué cambió:**
+  - Separación físico-visual inspirada en HTTYD Roblox: `Workspace.wyvernfbx` reducido a `6` descendientes en `Edit` (`10` en runtime: `Humanoid` `HipHeight=2.50, AutoRotate=false, EvaluateStateMachine=true`, `HumanoidRootPart` calibrado `5.6x2.8x8.4` centrado en `X=-131.640015` `CollisionGroup="DragonBody"`, `DT_Root`, `WyvernPromptAttachment/DT_NeckMountPrompt`). El rig visual (`RootPart`, `82` huesos, `5` `MeshPart`s, `Animations` `Idle2=75734758471783` / `Run=100248502571220` / `FlightLoop=96071143174783`, `AnimationController/Animator`, `InitialPoses` + 4 sondas `Ground*`) vive en `ReplicatedStorage.WyvernV040.Assets.WyvernVisualRig` (`463` descendientes) y se instancia localmente por cliente con culling a `4000` st.
+  - Preservación íntegra de `StarterPlayerScripts.WyvernFlightV2.FlightCamera` (`Enabled=true`, `SHA-256 = f24a9047b5b31b4a2e99ca96b020b7cff4a7ef0abcc2be3f90a41ac2a18f1a0d`) manteniendo atributos en `DT_Root` y `WyvernFlightV2.FlightAimState`; scripts V032 en conflicto deshabilitados (`Enabled=false`).
+  - Montura autoritativa por `Attachment + RigidConstraint` sin `DT_NeckSeat`, aislamiento `Massless=true` + `CollisionGroup="DragonRider"` (`AssemblyMass=92.20` invariante), solo desmontura en tierra (`X`), limpieza ante muerte/desconexión/ancestry, giro estacionario en el sitio en tierra, vuelo modular (`Base + Dive + Boost`, Hover `0.00` deriva, aterrizaje dual natural A en picada `-22°..-62°` y B lento/Ctrl, cancelación con `Space`, protección de vuelo rasante `SKIM`).
+  - Modo conmutable Config A (`Server`) vs Config B (`ClientDelegated` activo por defecto con `ServerSanityValidator` anti-velocidad y ventana deslizante anti-teleport). En vuelo activo Play Solo, Config B reduce `HeartbeatTimeMs` servidor `95%` (`0.39 -> 0.02 ms`) y `PhysicsStepTimeMs` `97%` (`0.63 -> 0.02 ms`), con `-88.5%` memoria servidor por dragón adicional (`+0.172 MB` vs `+1.496 MB`).
+- **Qué falta probar:**
+  - Prueba humana en viewport enfocado de Roblox Studio (sensación manual de cámara, ratón libre, Boost, aterrizajes y transición de animaciones en cliente real, y prueba multicliente real con dos clientes simultáneos).
+- **Riesgos conocidos:**
+  - En una prueba de humo rápida con terreno de borde abrupto al sur (`Z ~ 350`), una picada muy cercana al cambio de desnivel activó `impact_recovery` breve antes de estabilizar en `GROUNDED_IDLE`; calibrar subjetivamente `DiveLandMaxPitchDeg`/`ImpactMinDiveVy` tras prueba manual humana.
+
+---
+
 # 2026-11-28 — Gran Wyvern V032 — Seamless Flight & Landing (sincronizado en Studio + Git)
 
 - **Estado:** Implementado en **Studio (`Edit` verificado tras Play)** y versionado en rama Git `feat/wyvern-flight-v032-seamless-landing` (creada desde `feat/wyvern-hybrid-mount-v031` `45f9862`). Place **no publicado**; requiere **prueba visual y de teclado/ratón manual** en viewport enfocado de Roblox Studio.

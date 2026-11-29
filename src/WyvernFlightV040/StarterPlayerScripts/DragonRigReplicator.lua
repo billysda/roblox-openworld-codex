@@ -1,0 +1,125 @@
+-- DragonRigReplicator.lua
+-- Instancia localmente WyvernVisualRig para cada dragon fisico en Workspace y aplica culling por distancia.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local wyvV040 = ReplicatedStorage:WaitForChild("WyvernV040")
+local Config = require(wyvV040.Config.WyvernV040Config)
+local DragonDynamics = require(script.Parent.DragonDynamics)
+
+local DragonRigReplicator = {}
+DragonRigReplicator.__index = DragonRigReplicator
+
+local function sanitizeVisualRig(rig)
+	local rootPart = rig:FindFirstChild("RootPart")
+	if rootPart and rootPart:IsA("BasePart") then
+		rig.PrimaryPart = rootPart
+	end
+	for _, desc in ipairs(rig:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			desc.CanCollide = false
+			desc.CanTouch = false
+			desc.CanQuery = false
+			desc.Massless = true
+			desc.Anchored = (desc == rig.PrimaryPart)
+		end
+	end
+end
+
+function DragonRigReplicator.new()
+	local self = setmetatable({}, DragonRigReplicator)
+	self.entries = {}
+	self.assets = wyvV040:WaitForChild("Assets", 15)
+	self.template = self.assets and self.assets:WaitForChild(Config.VisualTemplateName, 15)
+	assert(self.template, "[DragonRigReplicator V040] Falta plantilla visual WyvernVisualRig")
+	return self
+end
+
+function DragonRigReplicator:AttachToDragon(wyvernModel)
+	if self.entries[wyvernModel] then return end
+	if not wyvernModel or not wyvernModel:IsDescendantOf(Workspace) then return end
+
+	local hrp = wyvernModel:WaitForChild("HumanoidRootPart", 10)
+	local dtRoot = wyvernModel:WaitForChild("DT_Root", 10)
+	if not hrp or not dtRoot then return end
+
+	local oldRig = wyvernModel:FindFirstChild("DragonRig")
+	if oldRig then oldRig:Destroy() end
+
+	local rigClone = self.template:Clone()
+	rigClone.Name = "DragonRig"
+	sanitizeVisualRig(rigClone)
+	rigClone.Parent = wyvernModel
+
+	local dynamics = DragonDynamics.new(Config, wyvernModel, hrp, dtRoot, rigClone)
+	local entry = {
+		model = wyvernModel,
+		hrp = hrp,
+		dynamics = dynamics,
+		visible = true,
+		conns = {},
+	}
+
+	table.insert(entry.conns, wyvernModel.AncestryChanged:Connect(function()
+		if not wyvernModel:IsDescendantOf(Workspace) then
+			self:DetachDragon(wyvernModel)
+		end
+	end))
+
+	self.entries[wyvernModel] = entry
+end
+
+function DragonRigReplicator:DetachDragon(wyvernModel)
+	local entry = self.entries[wyvernModel]
+	if not entry then return end
+	self.entries[wyvernModel] = nil
+	for _, c in ipairs(entry.conns) do
+		if c and c.Connected then c:Disconnect() end
+	end
+	entry.dynamics:Destroy()
+end
+
+function DragonRigReplicator:StepCulling()
+	local cam = Workspace.CurrentCamera
+	local origin = cam and cam.CFrame.Position or nil
+	if not origin then
+		local ch = Players.LocalPlayer.Character
+		origin = ch and ch.PrimaryPart and ch.PrimaryPart.Position or nil
+	end
+	if not origin then return end
+
+	for _, entry in pairs(self.entries) do
+		if entry.hrp and entry.hrp.Parent then
+			local dist = (entry.hrp.Position - origin).Magnitude
+			if entry.visible and dist > Config.VisualCullHideDistance then
+				entry.visible = false
+				entry.dynamics:SetVisible(false)
+			elseif not entry.visible and dist < Config.VisualCullShowDistance then
+				entry.visible = true
+				entry.dynamics:SetVisible(true)
+			end
+		end
+	end
+end
+
+function DragonRigReplicator:StepPreSimulation(dt)
+	for _, entry in pairs(self.entries) do
+		entry.dynamics:StepPreSimulation(dt)
+	end
+end
+
+function DragonRigReplicator:StepRender(dt)
+	for _, entry in pairs(self.entries) do
+		entry.dynamics:StepRender(dt)
+	end
+end
+
+function DragonRigReplicator:DestroyAll()
+	for model in pairs(self.entries) do
+		self:DetachDragon(model)
+	end
+end
+
+return DragonRigReplicator
