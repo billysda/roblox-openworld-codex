@@ -1,3 +1,23 @@
+# 2026-11-30 — V044 — Integración Final Gran Wyvern Oscuro + Coexistencia Multi-Variante (Studio + Blender + Git)
+
+- **Estado:** **Completado y verificado en Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (PlaceId `100008359356261`, **Place no publicado**, **animaciones locales sin subir permanentemente**). Blender abierto limpiamente en `E:\Games\Gran_Wyvern_Oscuro\Gran_Wyvern_Oscuro_Roblox_Work.blend`.
+- **Documentación técnica completa:** Ver [V044_MULTI_VARIANT_ENGINE.md](docs/wyvern/V044_MULTI_VARIANT_ENGINE.md).
+- **Archivos / Instancias trabajados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/DragonProfiles.lua` (`MountBoneOffset = Vector3.new(0.0, 1.88, 0.78)` para `Oscuro`)
+  - `docs/wyvern/V044_MULTI_VARIANT_ENGINE.md` y `STATUS.md`
+  - Blender / Disco (`E:\Games\Gran_Wyvern_Oscuro\`): `Gran_Wyvern_Oscuro_Roblox_Work.blend` y `Gran_Wyvern_Oscuro_Roblox.fbx` (`83` huesos, `14,637` triángulos, `custom_norm = true`; originales `Gran_Wyvern_Oscuro.blend` y NMP `2048×2048` intactos).
+  - Studio DataModel (`Edit`): `ReplicatedStorage.WyvernV040.Assets.WyvernOscuroVisualRig` (`Scale = 0.051186606288`, `83` huesos, `4` MeshParts `106193602132513`, `70401884837499`, `86225613362524`, `77096455744253` + `TextureID 85340628563229` + `SurfaceAppearance` PBR `ColorMap 109429157401794` / `NormalMap 97945990656745`), `WyvernOscuro_FlightLoop` (`45` kf), `WyvernOscuro_Idle1` (`101` kf), `WyvernOscuro_Idle2` (`101` kf), `WyvernOscuro_Run` (`17` kf), y `Workspace.GranWyvernOscuro` en `(-102.64, 44.19, 2.45)`.
+- **Qué cambió:**
+  - **Corrección final Blender + Licencia + HTTYD:** Verificada licencia comercial `Standard` en `model_info.json`. Reparadas `4` cáscaras colapsadas (`180°` en cuello inferior), `4` caras sueltas, `50` pliegues `>= 120°`, `33` espinas caudales pinzadas y normales `CUSTOM_NORMAL` (`14,637` tris finales). Documentada auditoría de texturas/optimización HTTYD (`7` dragones, `RenderFidelity = Default`, culling y VFX LOD; resoluciones/tris `rbxassetid://` desconocidos desde `.rbxlx`).
+  - **Corrección matemática de animaciones Oscuro en Studio:** Añadida conjugación `conjY180` + envoltorio `Pose("RootPart", Weight = 0)` en `WyvernOscuro_FlightLoop` y retargeting topológico con `BindOffset(B)` (`Cabeza_028` `+29.2° X`) desde Tierra para `WyvernOscuro_Idle1`, `Idle2` y `Run`, dejando patas apoyadas en suelo (`0.860–0.861 st`) idénticas a Tierra (`0.863 st`).
+  - **Calibración y pruebas Play Solo:** `Mount1_1 = (0, 1.88, 0.78)` sobre `Cuello_1_025`, verificación visual de superficies/vuelo/montura (`v044_both_front`, `v044_oscuro_flight_chase`, `v044_oscuro_flight_close`), `GROUNDED_IDLE -> Idle2 -> GROUNDED_RUN (30 st/s) -> FLIGHT -> BOOST (187.1 st/s, roll -32.8°) -> HOVER -> DIVE (-61.8°, 105.4 st/s) -> LANDING -> DISMOUNT (SERVER_V044)`, regresión Tierra (`wyvernfbx`), intercambio entre ambos dragones y `0` errores Wyvern en consola.
+- **Qué falta probar / hacer:**
+  - Aprobación visual humana directa en Studio por el usuario y, si lo decide en una fase posterior, publicación manual de las `KeyframeSequence`s locales (`WyvernOscuro_*`, `WyvernIdle1`, `WyvernPlayerMounted`) para uso en servidores publicados.
+- **Riesgos conocidos:**
+  - Al permanecer en local (`KeyframeSequence`), las animaciones locales se registran en cliente vía `KeyframeSequenceProvider:RegisterKeyframeSequence` hasta que el usuario decida subirlas como assets permanentes.
+
+---
+
 # 2026-11-29 — V044 — Dragon Engine Multi-Variante & Preparación Gran Wyvern Oscuro (Blender + Repo + Studio sync)
 
 - **Estado:** Fases **1, 2, 3 (Blender + FBX validado), 4, 6 y 7** completadas y verificadas en Studio Play Solo (dejado en `Edit` limpio) en rama `feat/wyvern-v044-multi-variant-engine` desde `5e7be2c`. **Place no publicado**. **Pendiente de autorización explícita del usuario para subir los recursos 3D/texturas de `Gran_Wyvern_Oscuro_Roblox.fbx` a Roblox (`MeshImporter`, distinto de publicar el Place)** antes de ejecutar calibración anatómica en vivo (Fase 5) y pruebas de coexistencia Tierra + Oscuro (Fase 8).

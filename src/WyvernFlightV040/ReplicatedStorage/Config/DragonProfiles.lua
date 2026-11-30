@@ -94,7 +94,7 @@ DragonProfiles.Profiles = {
 		PromptLocalOffsetFromHRP = Vector3.new(0, 4.3, -3.10),
 		MountParentBoneName = "Cuello_1_025",
 		MountFallbackBoneName = "Pecho_3_024",
-		MountBoneOffset = Vector3.new(0.0, 1.74, 0.92), -- ligera holgura dorsal sobre espinas cervicales
+		MountBoneOffset = Vector3.new(0.0, 1.88, 0.78), -- ligera holgura dorsal sobre espinas cervicales
 		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
 		-- Cabeza_028 en Oscuro: eje +Y apunta +12 deg respecto horizonte (frente a -27.7 deg en Tierra -> +105 deg alinea -Z al frente)
 		HeadIKEndEffectorOffsetDeg = Vector3.new(105.0, 0.0, 0.0),
