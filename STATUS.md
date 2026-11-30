@@ -1,3 +1,26 @@
+# 2026-11-29 — V044 — Dragon Engine Multi-Variante & Preparación Gran Wyvern Oscuro (Blender + Repo + Studio sync)
+
+- **Estado:** Fases **1, 2, 3 (Blender + FBX validado), 4, 6 y 7** completadas y verificadas en Studio Play Solo (dejado en `Edit` limpio) en rama `feat/wyvern-v044-multi-variant-engine` desde `5e7be2c`. **Place no publicado**. **Pendiente de autorización explícita del usuario para subir los recursos 3D/texturas de `Gran_Wyvern_Oscuro_Roblox.fbx` a Roblox (`MeshImporter`, distinto de publicar el Place)** antes de ejecutar calibración anatómica en vivo (Fase 5) y pruebas de coexistencia Tierra + Oscuro (Fase 8).
+- **Documentación técnica:** Ver [V044_MULTI_VARIANT_ENGINE.md](docs/wyvern/V044_MULTI_VARIANT_ENGINE.md).
+- **Archivos tocados / creados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/DragonProfiles.lua` (nuevo — perfiles `Tierra` y `Oscuro`)
+  - `src/WyvernFlightV040/ReplicatedStorage/Shared/DragonAttributes.lua`
+  - `src/WyvernFlightV040/ServerScriptService/WyvernBootstrap.server.lua` y `MountAuthority.lua`
+  - `src/WyvernFlightV040/StarterPlayerScripts/DragonRigReplicator.lua`, `DragonAnimations.lua`, `DragonMountSync.lua`, `DragonIK.lua`, `WyvernClientMain.client.lua`, `WyvernInput.lua`
+  - `src/WyvernFlightV2/HybridV031/FlightCamera.client.lua` (detección mínima del dragón montado activo; parámetros cinematográficos intactos)
+  - Blender / Disco (`E:\Games\Gran_Wyvern_Oscuro\`): [Gran_Wyvern_Oscuro_Roblox_Work.blend](file:///E:/Games/Gran_Wyvern_Oscuro/Gran_Wyvern_Oscuro_Roblox_Work.blend), [Gran_Wyvern_Oscuro_Roblox.fbx](file:///E:/Games/Gran_Wyvern_Oscuro/Gran_Wyvern_Oscuro_Roblox.fbx), `roblox_clips/WyvernOscuro_*.fbx`, `textures/Wyvern_Grande_Oscuridad_NMP_1024.png` (original `.blend` y normal `2048×2048` intactos).
+- **Qué cambió:**
+  - **Blender Oscuro optimizado y exportado:** Reducción selectiva de `23,186 -> 14,312` triángulos (`Cuerpo 12,839`, `Cola 958`, `Cuernos 295`, `Ojos 220`), `0` agujeros/no-manifold/degeneradas, `<= 4` pesos normalizados, `83` huesos preservados (incluyendo `Garra_Der_2_00`), Normal Map `1024×1024`, materiales `OPAQUE`, `19` nodos VFX excluidos de FBX, y extracción/validación de `WyvernOscuro_Idle1` (`1..101`), `WyvernOscuro_Idle2` (`1..101`), `WyvernOscuro_Run` (`1..17`, sin deriva horizontal global `0.00055 m` cierre) junto a `Wyvern_Oscuro_Flight_Transferred` (`1..80`, `24 FPS`).
+  - **Motor multi-variante compartido V044:** Generalizados bootstrap servidor, cliente, replicador visual, caché local de animaciones (`KeyframeSequence`), montura, IK y cámara compartida sin duplicar controladores ni compartir estados entre instancias de dragón.
+  - **Pruebas en Play Solo (Studio):** Regresión `Tierra` (`MOUNTED -> GROUNDED_RUN -> FLIGHT -> LANDING -> DISMOUNT`, `SanityStrikes = 0`) + prueba de coexistencia e intercambio de montura con `2` entidades independientes (`+13` inst, `+1.09 MB` servidor, `Owner` independiente, `0` errores Wyvern en `Output`).
+- **Qué falta probar / hacer:**
+  - Confirmación del usuario para subir los assets 3D y texturas de `Gran_Wyvern_Oscuro_Roblox.fbx` en Studio mediante `MeshImporter` (`WyvernOscuroVisualRig` + clips locales `WyvernOscuro_*`).
+  - Tras importar: calibrar visualmente `Mount1_1`, `HeadIKEndEffectorOffsetDeg` (`105°` estimado por ejes reales), cola procedural, altura de reposo y `ColliderSize` de `GranWyvernOscuro` junto a `wyvernfbx`, más prueba conjunta Tierra + Oscuro (y multicliente opcional).
+- **Riesgos conocidos:**
+  - Mientras `WyvernOscuroVisualRig` no sea importado en `ReplicatedStorage.WyvernV040.Assets`, `DragonRigReplicator` omite con advertencia segura cualquier entidad `Oscuro` sin romper `Tierra`.
+
+---
+
 # 2026-11-29 — Gran Wyvern V043 — Ambient Idle & Animation Blending (sincronizado en Studio + Git)
 
 - **Estado:** Implementado y verificado mediante pruebas rápidas automatizadas en **Studio (`Play Solo` -> `Edit` limpio)** sobre `Workspace.wyvernfbx` en rama `feat/wyvern-v043-ambient-idle` (desde `feat/wyvern-v042-dynamic-mount-ik` `17f11cd`). **Place no publicado**, **`WyvernIdle1` y `WyvernPlayerMounted` sin publicar**; requiere **prueba visual y aprobación humana** en viewport enfocado de Studio.

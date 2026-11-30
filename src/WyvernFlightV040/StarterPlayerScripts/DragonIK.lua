@@ -141,7 +141,8 @@ end
 function DragonIK:_setupTailBones()
 	table.clear(self.tailRecords)
 	if not self.rigRoot then return end
-	for _, nm in ipairs(TAIL_NAMES) do
+	local names = (self.cfg and self.cfg.TailBoneNames) or TAIL_NAMES
+	for _, nm in ipairs(names) do
 		local b = self.rigRoot:FindFirstChild(nm, true)
 		if b and b:IsA("Bone") then
 			table.insert(self.tailRecords, {

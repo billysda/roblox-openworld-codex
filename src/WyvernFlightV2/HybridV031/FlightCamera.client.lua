@@ -54,8 +54,24 @@ local rootConns = {}
 local charConns = {}
 local observedRoot = nil
 
+local function isDragonCandidate(inst)
+	if not inst or not inst:IsA("Model") then return false end
+	if inst:GetAttribute("Wyvern_IsDragon") == true then return true end
+	if inst.Name == "wyvernfbx" or inst.Name == "DragonTierraRoblox" or inst.Name == "GranWyvernOscuro" then return true end
+	return inst:FindFirstChild("DT_Root") ~= nil and inst:FindFirstChild("HumanoidRootPart") ~= nil
+end
+
 local function getWyvern()
-	return Workspace:FindFirstChild("wyvernfbx") or Workspace:FindFirstChild("DragonTierraRoblox")
+	local myUserId = player.UserId
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if isDragonCandidate(ch) then
+			local dtRoot = ch:FindFirstChild("DT_Root")
+			if dtRoot and dtRoot:GetAttribute("Wyvern_MountState") == "MOUNTED" and dtRoot:GetAttribute("Wyvern_RiderUserId") == myUserId then
+				return ch
+			end
+		end
+	end
+	return Workspace:FindFirstChild("wyvernfbx") or Workspace:FindFirstChild("DragonTierraRoblox") or Workspace:FindFirstChild("GranWyvernOscuro")
 end
 
 local function getDTRoot()
@@ -660,7 +676,7 @@ player:GetAttributeChangedSignal("WyvernMounted"):Connect(observeWyvern)
 player:GetAttributeChangedSignal("WyvernMountSessionId"):Connect(observeWyvern)
 
 Workspace.ChildAdded:Connect(function(child)
-	if child.Name == "wyvernfbx" or child.Name == "DragonTierraRoblox" then
+	if isDragonCandidate(child) then
 		task.defer(observeWyvern)
 	end
 end)

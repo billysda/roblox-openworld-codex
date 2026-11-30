@@ -10,7 +10,8 @@ local DragonAttributes = require(wyvV040.Shared.DragonAttributes)
 local DragonAnimations = {}
 DragonAnimations.__index = DragonAnimations
 
-local cachedIdle1AnimId = nil
+-- Cache por KeyframeSequence (no compartido globalmente entre variantes con distintas animaciones locales)
+local cachedLocalAnimIds = {}
 
 local STATE_TO_TRACK = {
 	GROUNDED_IDLE = "Idle1",
@@ -20,22 +21,46 @@ local STATE_TO_TRACK = {
 	FLIGHT = "FlightLoop",
 }
 
-local function resolveIdle1AnimId(cfg)
-	local configured = cfg.Animations and cfg.Animations.Idle1
+local function findLocalKeyframeSequence(cfg, key)
+	local assets = wyvV040:FindFirstChild("Assets")
+	if not assets then return nil end
+
+	local kfsName = cfg.LocalKeyframeAssets and cfg.LocalKeyframeAssets[key]
+	if type(kfsName) == "string" and kfsName ~= "" then
+		local direct = assets:FindFirstChild(kfsName)
+		if direct and direct:IsA("KeyframeSequence") then
+			return direct
+		end
+		local deep = assets:FindFirstChild(kfsName, true)
+		if deep and deep:IsA("KeyframeSequence") then
+			return deep
+		end
+	end
+
+	if key == "Idle1" then
+		local fallback = assets:FindFirstChild("WyvernIdle1")
+		if fallback and fallback:IsA("KeyframeSequence") then
+			return fallback
+		end
+	end
+	return nil
+end
+
+local function resolveAnimId(cfg, key)
+	local configured = cfg.Animations and cfg.Animations[key]
 	if type(configured) == "string" and configured ~= "" then
 		return configured
 	end
-	if cachedIdle1AnimId then
-		return cachedIdle1AnimId
-	end
-	local assets = wyvV040:FindFirstChild("Assets")
-	local kfs = assets and assets:FindFirstChild("WyvernIdle1")
-	if kfs and kfs:IsA("KeyframeSequence") then
+	local kfs = findLocalKeyframeSequence(cfg, key)
+	if kfs then
+		if cachedLocalAnimIds[kfs] then
+			return cachedLocalAnimIds[kfs]
+		end
 		local ok, hashId = pcall(function()
 			return KeyframeSequenceProvider:RegisterKeyframeSequence(kfs)
 		end)
 		if ok and type(hashId) == "string" and hashId ~= "" then
-			cachedIdle1AnimId = hashId
+			cachedLocalAnimIds[kfs] = hashId
 			return hashId
 		end
 	end
@@ -99,11 +124,15 @@ function DragonAnimations:_loadTrack(key, animId, priority, looped)
 end
 
 function DragonAnimations:_preloadCoreTracks()
-	local idle1Id = resolveIdle1AnimId(self.cfg)
+	local idle1Id = resolveAnimId(self.cfg, "Idle1")
+	local idle2Id = resolveAnimId(self.cfg, "Idle2")
+	local runId = resolveAnimId(self.cfg, "Run")
+	local flightId = resolveAnimId(self.cfg, "FlightLoop")
+
 	self:_loadTrack("Idle1", idle1Id, Enum.AnimationPriority.Idle, true)
-	self:_loadTrack("Idle2", self.cfg.Animations.Idle2, Enum.AnimationPriority.Idle, false)
-	self:_loadTrack("Run", self.cfg.Animations.Run, Enum.AnimationPriority.Movement, true)
-	self:_loadTrack("FlightLoop", self.cfg.Animations.FlightLoop, Enum.AnimationPriority.Movement, true)
+	self:_loadTrack("Idle2", idle2Id, Enum.AnimationPriority.Idle, false)
+	self:_loadTrack("Run", runId, Enum.AnimationPriority.Movement, true)
+	self:_loadTrack("FlightLoop", flightId, Enum.AnimationPriority.Movement, true)
 
 	if self.tracks.Idle1 then
 		self:_selectTrack("Idle1", 0.05)

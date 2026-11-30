@@ -1,5 +1,6 @@
 -- WyvernClientMain.client.lua
--- Cliente principal V040: coordina replicacion visual, captura de controles y fisica delegada Config B.
+-- V044: Cliente compartido multi-variante; coordina replicacion visual independiente para todos los dragones
+-- y asigna dinamicamente controles, entrada y fisica ClientDelegated al dragon montado por el jugador local.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +11,7 @@ local player = Players.LocalPlayer
 local playerScripts = player:WaitForChild("PlayerScripts")
 local psV2 = playerScripts:FindFirstChild("WyvernFlightV2")
 if psV2 then
-	for _, nm in ipairs({"Input", "FlightAnimation", "OrganicMotionR42"}) do
+	for _, nm in ipairs({ "Input", "FlightAnimation", "OrganicMotionR42" }) do
 		local s = psV2:FindFirstChild(nm)
 		if s and s:IsA("BaseScript") and s.Enabled then
 			s.Enabled = false
@@ -19,9 +20,10 @@ if psV2 then
 end
 
 local wyvV040 = ReplicatedStorage:WaitForChild("WyvernV040", 15)
-assert(wyvV040, "[WyvernV040 Client] Falta ReplicatedStorage.WyvernV040")
+assert(wyvV040, "[WyvernV044 Client] Falta ReplicatedStorage.WyvernV040")
 
-local Config = require(wyvV040:WaitForChild("Config"):WaitForChild("WyvernV040Config"))
+local BaseConfig = require(wyvV040:WaitForChild("Config"):WaitForChild("WyvernV040Config"))
+local DragonProfiles = require(wyvV040:WaitForChild("Config"):WaitForChild("DragonProfiles"))
 local DragonAttributes = require(wyvV040.Shared.DragonAttributes)
 local DragonController = require(wyvV040.Shared.Motion.DragonController)
 local GroundLocomotion = require(wyvV040.Shared.Motion.GroundLocomotion)
@@ -42,8 +44,7 @@ local activePhys = nil
 local lastSyncSent = 0
 local lastSyncedMotion = ""
 local lastResetSeqSeen = 0
-local wyvernWatchConns = {}
-local observedWyv = nil
+local observedDragons = {}
 
 local function destroyClientPhysics()
 	if not activePhys then return end
@@ -56,7 +57,7 @@ local function destroyClientPhysics()
 	activePhys = nil
 end
 
-local function createClientPhysics(wyvern, hrp, dtRoot, dragonHum, sid)
+local function createClientPhysics(cfg, wyvern, hrp, dtRoot, dragonHum, sid)
 	destroyClientPhysics()
 
 	local att = Instance.new("Attachment")
@@ -93,7 +94,7 @@ local function createClientPhysics(wyvern, hrp, dtRoot, dragonHum, sid)
 	ao.Enabled = false
 	ao.Parent = hrp
 
-	local ctrl = DragonController.new(Config, wyvern, hrp, dtRoot, dragonHum, lv, vf, ao, "CLIENT_DELEGATED")
+	local ctrl = DragonController.new(cfg, wyvern, hrp, dtRoot, dragonHum, lv, vf, ao, "CLIENT_DELEGATED")
 	ctrl:SetRiderExcluded(player.Character)
 	ctrl:NotifyMounted(Workspace:GetServerTimeNow())
 
@@ -101,7 +102,7 @@ local function createClientPhysics(wyvern, hrp, dtRoot, dragonHum, sid)
 	if repState == "FLIGHT" or repState == "TAKEOFF" then
 		local f = hrp.CFrame.LookVector
 		local yaw = math.atan2(-f.X, -f.Z)
-		local spd = tonumber(dtRoot:GetAttribute("Rep_FlightSpeed")) or Config.CruiseSpeed
+		local spd = tonumber(dtRoot:GetAttribute("Rep_FlightSpeed")) or cfg.CruiseSpeed
 		ctrl:EnterAirMode(yaw, f, spd, false)
 	else
 		ctrl:ParkOnGround()
@@ -110,6 +111,7 @@ local function createClientPhysics(wyvern, hrp, dtRoot, dragonHum, sid)
 	lastSyncedMotion = repState
 	lastResetSeqSeen = tonumber(dtRoot:GetAttribute("Wyvern_ServerResetSeq")) or 0
 	activePhys = {
+		cfg = cfg,
 		wyvern = wyvern,
 		hrp = hrp,
 		dtRoot = dtRoot,
@@ -131,83 +133,111 @@ local function isLocalAuthorized(dtRoot)
 	return true, sid
 end
 
-local function reconcileClientControl()
-	local wyv = Workspace:FindFirstChild(Config.WyvernModelName)
-	local dtRoot = wyv and wyv:FindFirstChild("DT_Root")
-	local hrp = wyv and wyv:FindFirstChild("HumanoidRootPart")
-	local hum = wyv and wyv:FindFirstChildOfClass("Humanoid")
+local function findMountedDragonForLocalPlayer()
+	for wyv, rec in pairs(observedDragons) do
+		if wyv:IsDescendantOf(Workspace) and rec.dtRoot and rec.dtRoot.Parent then
+			local auth, sid = isLocalAuthorized(rec.dtRoot)
+			if auth and rec.hrp and rec.hrp.Parent and rec.hum and rec.hum.Parent then
+				return wyv, rec.cfg, rec.hrp, rec.dtRoot, rec.hum, sid
+			end
+		end
+	end
+	return nil
+end
 
-	local auth, sid = isLocalAuthorized(dtRoot)
-	if not auth or not hrp or not hum then
+local function reconcileClientControl()
+	local wyv, cfg, hrp, dtRoot, hum, sid = findMountedDragonForLocalPlayer()
+	if not wyv then
 		destroyClientPhysics()
 		inputCtrl:Exit()
 		return
 	end
 
-	inputCtrl:Enter(sid, dtRoot)
-	local mode = dtRoot:GetAttribute(DragonAttributes.PhysicsAuthorityMode) or Config.PhysicsAuthorityMode
+	inputCtrl:Enter(sid, dtRoot, cfg)
+	local mode = dtRoot:GetAttribute(DragonAttributes.PhysicsAuthorityMode) or cfg.PhysicsAuthorityMode
 	if mode == "ClientDelegated" then
 		if not activePhys or activePhys.sid ~= sid or activePhys.wyvern ~= wyv then
-			createClientPhysics(wyv, hrp, dtRoot, hum, sid)
+			createClientPhysics(cfg, wyv, hrp, dtRoot, hum, sid)
 		end
 	else
 		destroyClientPhysics()
 	end
 end
 
-local function watchWyvern(wyv)
-	if wyv == observedWyv then return end
-	for i = #wyvernWatchConns, 1, -1 do
-		local c = wyvernWatchConns[i]; wyvernWatchConns[i] = nil
+local function unwatchDragon(wyv)
+	local rec = observedDragons[wyv]
+	if not rec then return end
+	observedDragons[wyv] = nil
+	for i = #rec.conns, 1, -1 do
+		local c = rec.conns[i]
+		rec.conns[i] = nil
 		if c and c.Connected then c:Disconnect() end
 	end
-	observedWyv = wyv
-	if not wyv then
-		reconcileClientControl()
+	replicator:DetachDragon(wyv)
+	reconcileClientControl()
+end
+
+local function watchWyvern(wyv)
+	if not wyv or observedDragons[wyv] or not wyv:IsDescendantOf(Workspace) then return end
+	if not DragonProfiles.IsDragonModel(wyv) then return end
+
+	local hrp = wyv:WaitForChild("HumanoidRootPart", 10)
+	local hum = wyv:WaitForChild("Humanoid", 10)
+	local dtRoot = wyv:WaitForChild("DT_Root", 10)
+	if not wyv:IsDescendantOf(Workspace) or not hrp or not dtRoot then
 		return
 	end
 
+	local cfg = DragonProfiles.GetConfigForModel(wyv)
+	local rec = {
+		cfg = cfg,
+		hrp = hrp,
+		hum = hum,
+		dtRoot = dtRoot,
+		conns = {},
+	}
+	observedDragons[wyv] = rec
+
 	replicator:AttachToDragon(wyv)
-	local hum = wyv:WaitForChild("Humanoid", 10)
 	if hum and hum:IsA("Humanoid") then
-		GroundLocomotion.ApplyHumanoidStatePolicy(hum, Config)
+		GroundLocomotion.ApplyHumanoidStatePolicy(hum, cfg)
 	end
-	local dtRoot = wyv:WaitForChild("DT_Root", 10)
-	if dtRoot then
-		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal(DragonAttributes.MountState):Connect(reconcileClientControl))
-		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal(DragonAttributes.RiderUserId):Connect(reconcileClientControl))
-		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal(DragonAttributes.MountSessionId):Connect(reconcileClientControl))
-		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal(DragonAttributes.PhysicsAuthorityMode):Connect(reconcileClientControl))
-		local function applyServerResetIfPending()
-			local seq = tonumber(dtRoot:GetAttribute("Wyvern_ServerResetSeq")) or 0
-			if activePhys and seq > lastResetSeqSeen then
-				lastResetSeqSeen = seq
-				local resetCF = dtRoot:GetAttribute("Wyvern_ServerResetCF")
-				if typeof(resetCF) == "CFrame" and activePhys.hrp and activePhys.hrp.Parent then
-					activePhys.hrp.CFrame = resetCF
-					activePhys.hrp.AssemblyLinearVelocity = Config.SpawnHeading * Config.CruiseSpeed
-					activePhys.hrp.AssemblyAngularVelocity = Vector3.zero
-				end
-				local yaw = math.atan2(-Config.SpawnHeading.X, -Config.SpawnHeading.Z)
-				activePhys.controller:EnterAirMode(yaw, Config.SpawnHeading, Config.CruiseSpeed, false)
-				lastSyncedMotion = ""
+
+	table.insert(rec.conns, dtRoot:GetAttributeChangedSignal(DragonAttributes.MountState):Connect(reconcileClientControl))
+	table.insert(rec.conns, dtRoot:GetAttributeChangedSignal(DragonAttributes.RiderUserId):Connect(reconcileClientControl))
+	table.insert(rec.conns, dtRoot:GetAttributeChangedSignal(DragonAttributes.MountSessionId):Connect(reconcileClientControl))
+	table.insert(rec.conns, dtRoot:GetAttributeChangedSignal(DragonAttributes.PhysicsAuthorityMode):Connect(reconcileClientControl))
+
+	local function applyServerResetIfPending()
+		local seq = tonumber(dtRoot:GetAttribute("Wyvern_ServerResetSeq")) or 0
+		if activePhys and activePhys.dtRoot == dtRoot and seq > lastResetSeqSeen then
+			lastResetSeqSeen = seq
+			local c = activePhys.cfg
+			local resetCF = dtRoot:GetAttribute("Wyvern_ServerResetCF")
+			if typeof(resetCF) == "CFrame" and activePhys.hrp and activePhys.hrp.Parent then
+				activePhys.hrp.CFrame = resetCF
+				activePhys.hrp.AssemblyLinearVelocity = c.SpawnHeading * c.CruiseSpeed
+				activePhys.hrp.AssemblyAngularVelocity = Vector3.zero
 			end
+			local yaw = math.atan2(-c.SpawnHeading.X, -c.SpawnHeading.Z)
+			activePhys.controller:EnterAirMode(yaw, c.SpawnHeading, c.CruiseSpeed, false)
+			lastSyncedMotion = ""
 		end
-		table.insert(wyvernWatchConns, dtRoot:GetAttributeChangedSignal("Wyvern_ServerResetSeq"):Connect(applyServerResetIfPending))
 	end
-	table.insert(wyvernWatchConns, wyv.AncestryChanged:Connect(function()
+	table.insert(rec.conns, dtRoot:GetAttributeChangedSignal("Wyvern_ServerResetSeq"):Connect(applyServerResetIfPending))
+
+	table.insert(rec.conns, wyv.AncestryChanged:Connect(function()
 		if not wyv:IsDescendantOf(Workspace) then
-			observedWyv = nil
-			replicator:DetachDragon(wyv)
-			reconcileClientControl()
+			unwatchDragon(wyv)
 		end
 	end))
+
 	reconcileClientControl()
 end
 
 Workspace.ChildAdded:Connect(function(c)
-	if c.Name == Config.WyvernModelName then
-		watchWyvern(c)
+	if DragonProfiles.IsDragonModel(c) then
+		task.spawn(watchWyvern, c)
 	end
 end)
 
@@ -218,12 +248,13 @@ player.CharacterAdded:Connect(function(ch)
 	task.defer(reconcileClientControl)
 end)
 
-local existingWyv = Workspace:FindFirstChild(Config.WyvernModelName)
-if existingWyv then
-	watchWyvern(existingWyv)
+for _, ch in ipairs(Workspace:GetChildren()) do
+	if DragonProfiles.IsDragonModel(ch) then
+		task.spawn(watchWyvern, ch)
+	end
 end
 
-local syncInterval = 1 / Config.ClientSyncHz
+local syncInterval = 1 / BaseConfig.ClientSyncHz
 RunService.Heartbeat:Connect(function(dt)
 	if not activePhys then return end
 	local auth, sid = isLocalAuthorized(activePhys.dtRoot)
@@ -232,17 +263,18 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 
+	local c = activePhys.cfg
 	local pendingResetSeq = tonumber(activePhys.dtRoot:GetAttribute("Wyvern_ServerResetSeq")) or 0
 	if pendingResetSeq > lastResetSeqSeen then
 		lastResetSeqSeen = pendingResetSeq
 		local resetCF = activePhys.dtRoot:GetAttribute("Wyvern_ServerResetCF")
 		if typeof(resetCF) == "CFrame" and activePhys.hrp and activePhys.hrp.Parent then
 			activePhys.hrp.CFrame = resetCF
-			activePhys.hrp.AssemblyLinearVelocity = Config.SpawnHeading * Config.CruiseSpeed
+			activePhys.hrp.AssemblyLinearVelocity = c.SpawnHeading * c.CruiseSpeed
 			activePhys.hrp.AssemblyAngularVelocity = Vector3.zero
 		end
-		local yaw = math.atan2(-Config.SpawnHeading.X, -Config.SpawnHeading.Z)
-		activePhys.controller:EnterAirMode(yaw, Config.SpawnHeading, Config.CruiseSpeed, false)
+		local yaw = math.atan2(-c.SpawnHeading.X, -c.SpawnHeading.Z)
+		activePhys.controller:EnterAirMode(yaw, c.SpawnHeading, c.CruiseSpeed, false)
 		lastSyncedMotion = ""
 	end
 
@@ -250,7 +282,8 @@ RunService.Heartbeat:Connect(function(dt)
 
 	local now = os.clock()
 	local curMotion = activePhys.controller.motionState
-	if curMotion ~= lastSyncedMotion or (now - lastSyncSent >= syncInterval) then
+	local activeInterval = 1 / (c.ClientSyncHz or BaseConfig.ClientSyncHz)
+	if curMotion ~= lastSyncedMotion or (now - lastSyncSent >= activeInterval) then
 		lastSyncSent = now
 		lastSyncedMotion = curMotion
 		local dtR = activePhys.dtRoot
@@ -283,4 +316,6 @@ RunService:BindToRenderStep("WyvernVisualsV040", Enum.RenderPriority.Camera.Valu
 	replicator:StepRender(dt)
 end)
 
-print("[WyvernClientMain V040] Cliente desacoplado listo.")
+-- Exponer hook limpio opcional para asociar nuevas plantillas visuales tras importacion
+wyvV040:SetAttribute("EngineVersion", "V044")
+print("[WyvernClientMain V044] Cliente multi-variante listo.")

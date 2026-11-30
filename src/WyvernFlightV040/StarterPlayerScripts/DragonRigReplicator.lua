@@ -1,12 +1,12 @@
 -- DragonRigReplicator.lua
--- Instancia localmente WyvernVisualRig para cada dragon fisico en Workspace y aplica culling por distancia.
+-- V044: Instancia localmente el rig visual por variante de dragon (Tierra, Oscuro, etc.) con culling y ciclo de vida independientes.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local wyvV040 = ReplicatedStorage:WaitForChild("WyvernV040")
-local Config = require(wyvV040.Config.WyvernV040Config)
+local DragonProfiles = require(wyvV040.Config.DragonProfiles)
 local DragonDynamics = require(script.Parent.DragonDynamics)
 
 local DragonRigReplicator = {}
@@ -32,14 +32,20 @@ function DragonRigReplicator.new()
 	local self = setmetatable({}, DragonRigReplicator)
 	self.entries = {}
 	self.assets = wyvV040:WaitForChild("Assets", 15)
-	self.template = self.assets and self.assets:WaitForChild(Config.VisualTemplateName, 15)
-	assert(self.template, "[DragonRigReplicator V040] Falta plantilla visual WyvernVisualRig")
 	return self
 end
 
 function DragonRigReplicator:AttachToDragon(wyvernModel)
 	if self.entries[wyvernModel] then return end
 	if not wyvernModel or not wyvernModel:IsDescendantOf(Workspace) then return end
+
+	local cfg = DragonProfiles.GetConfigForModel(wyvernModel)
+	local templateName = cfg.VisualTemplateName or "WyvernVisualRig"
+	local template = self.assets and (self.assets:FindFirstChild(templateName) or self.assets:WaitForChild(templateName, 3))
+	if not template then
+		warn(string.format("[DragonRigReplicator V044] Plantilla visual '%s' no encontrada aun para %s", tostring(templateName), wyvernModel.Name))
+		return
+	end
 
 	local hrp = wyvernModel:WaitForChild("HumanoidRootPart", 10)
 	local dtRoot = wyvernModel:WaitForChild("DT_Root", 10)
@@ -48,11 +54,11 @@ function DragonRigReplicator:AttachToDragon(wyvernModel)
 	local oldRig = wyvernModel:FindFirstChild("DragonRig")
 	if oldRig then oldRig:Destroy() end
 
-	local rigClone = self.template:Clone()
+	local rigClone = template:Clone()
 	rigClone.Name = "DragonRig"
-	local targetScale = wyvernModel:GetScale()
+	local targetScale = (cfg.ExpectedRigScale and cfg.ExpectedRigScale > 0) and cfg.ExpectedRigScale or wyvernModel:GetScale()
 	if math.abs(rigClone:GetScale() - targetScale) > 1e-4 then
-		warn(string.format("[DragonRigReplicator V041] Desajuste de escala visual %.6f vs fisica %.6f; reconstruyendo shell.", rigClone:GetScale(), targetScale))
+		warn(string.format("[DragonRigReplicator V044] Ajustando escala visual %.6f -> %.6f en %s", rigClone:GetScale(), targetScale, wyvernModel.Name))
 		local scaledShell = Instance.new("Model")
 		scaledShell.Name = "DragonRig"
 		scaledShell:ScaleTo(targetScale)
@@ -65,14 +71,15 @@ function DragonRigReplicator:AttachToDragon(wyvernModel)
 	end
 	sanitizeVisualRig(rigClone)
 	if rigClone.PrimaryPart then
-		rigClone.PrimaryPart.CFrame = hrp.CFrame * CFrame.new(Config.VisualRootOffsetFromHRP)
+		rigClone.PrimaryPart.CFrame = hrp.CFrame * CFrame.new(cfg.VisualRootOffsetFromHRP)
 	end
 	rigClone.Parent = wyvernModel
 
-	local dynamics = DragonDynamics.new(Config, wyvernModel, hrp, dtRoot, rigClone)
+	local dynamics = DragonDynamics.new(cfg, wyvernModel, hrp, dtRoot, rigClone)
 	local entry = {
 		model = wyvernModel,
 		hrp = hrp,
+		cfg = cfg,
 		dynamics = dynamics,
 		visible = true,
 		conns = {},
@@ -109,10 +116,12 @@ function DragonRigReplicator:StepCulling()
 	for _, entry in pairs(self.entries) do
 		if entry.hrp and entry.hrp.Parent then
 			local dist = (entry.hrp.Position - origin).Magnitude
-			if entry.visible and dist > Config.VisualCullHideDistance then
+			local hideD = entry.cfg.VisualCullHideDistance or 4000
+			local showD = entry.cfg.VisualCullShowDistance or 3600
+			if entry.visible and dist > hideD then
 				entry.visible = false
 				entry.dynamics:SetVisible(false)
-			elseif not entry.visible and dist < Config.VisualCullShowDistance then
+			elseif not entry.visible and dist < showD then
 				entry.visible = true
 				entry.dynamics:SetVisible(true)
 			end

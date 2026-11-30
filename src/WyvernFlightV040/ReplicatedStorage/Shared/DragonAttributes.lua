@@ -2,6 +2,11 @@
 -- Contrato unico de atributos compartidos entre Fisica, Replicacion, Animaciones y FlightCamera V031.
 
 local DragonAttributes = {
+	-- Identidad de variante y entidad (V044 Multi-Variant)
+	VariantId = "Wyvern_VariantId",
+	IsDragon = "Wyvern_IsDragon",
+	EntityId = "Wyvern_EntityId",
+
 	-- Autoridad y version activa
 	ArchitectureVersion = "Wyvern_V040Version",
 	PhysicsAuthority = "Wyvern_PhysicsAuthority",

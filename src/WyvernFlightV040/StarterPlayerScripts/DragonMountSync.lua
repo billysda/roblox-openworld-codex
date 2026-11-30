@@ -11,7 +11,7 @@ local wyvV040 = ReplicatedStorage:WaitForChild("WyvernV040")
 local DragonMountSync = {}
 DragonMountSync.__index = DragonMountSync
 
-local cachedRegisteredAnimId = nil
+local cachedRegisteredAnimIds = {}
 
 local function isFiniteNumber(x)
 	return type(x) == "number" and x == x and x > -1e8 and x < 1e8
@@ -29,17 +29,18 @@ local function resolveMountedAnimId(cfg)
 	if type(cfg.RiderMountedAnimationId) == "string" and cfg.RiderMountedAnimationId ~= "" then
 		return cfg.RiderMountedAnimationId
 	end
-	if cachedRegisteredAnimId then
-		return cachedRegisteredAnimId
-	end
 	local assets = wyvV040:FindFirstChild("Assets")
-	local kfs = assets and assets:FindFirstChild("WyvernPlayerMounted")
+	local kfsName = cfg.RiderMountedAnimationAssetName or "WyvernPlayerMounted"
+	local kfs = assets and (assets:FindFirstChild(kfsName) or assets:FindFirstChild(kfsName, true))
 	if kfs and kfs:IsA("KeyframeSequence") then
+		if cachedRegisteredAnimIds[kfs] then
+			return cachedRegisteredAnimIds[kfs]
+		end
 		local ok, hashId = pcall(function()
 			return KeyframeSequenceProvider:RegisterKeyframeSequence(kfs)
 		end)
 		if ok and type(hashId) == "string" and hashId ~= "" then
-			cachedRegisteredAnimId = hashId
+			cachedRegisteredAnimIds[kfs] = hashId
 			return hashId
 		end
 	end

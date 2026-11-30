@@ -145,7 +145,7 @@ local function findRiderWaistAttachment(char, riderRoot)
 	return created
 end
 
-function MountAuthority.new(config, attrs, wyvern, hrp, dtRoot, dragonHum, prompt)
+function MountAuthority.new(config, attrs, wyvern, hrp, dtRoot, dragonHum, prompt, sessionAllocatorFn)
 	local self = setmetatable({}, MountAuthority)
 	self.cfg = config
 	self.attrs = attrs
@@ -154,6 +154,7 @@ function MountAuthority.new(config, attrs, wyvern, hrp, dtRoot, dragonHum, promp
 	self.dtRoot = dtRoot
 	self.dragonHum = dragonHum
 	self.prompt = prompt
+	self.allocateSessionId = sessionAllocatorFn
 
 	self.mountState = "UNMOUNTED"
 	self.activeRider = nil
@@ -315,8 +316,13 @@ function MountAuthority:Mount(player)
 
 	self.mountState = "MOUNTING"
 	if self.prompt then self.prompt.Enabled = false end
-	self.sessionSeq += 1
-	self.activeSessionId = self.sessionSeq
+	if self.allocateSessionId then
+		self.activeSessionId = self.allocateSessionId()
+		self.sessionSeq = self.activeSessionId
+	else
+		self.sessionSeq += 1
+		self.activeSessionId = self.sessionSeq
+	end
 	self.activeRider = player
 	self.activeChar = char
 	self.activeHum = rHum

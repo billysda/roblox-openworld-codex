@@ -36,6 +36,7 @@ function WyvernInput.new(remotes)
 	self.active = false
 	self.sessionId = 0
 	self.dtRoot = nil
+	self.cfg = Config
 	self.lastSync = 0
 	self.syncInterval = 1 / Config.InputSendHz
 	self.lastDismountClock = 0
@@ -240,7 +241,8 @@ function WyvernInput:Step(dt)
 	self.inputs.aimTurn = onGround and 0 or self.currentAimTurn
 	self.inputs.aimPitch = onGround and 0 or self.currentAimPitch
 
-	local mode = dtRoot:GetAttribute(DragonAttributes.PhysicsAuthorityMode) or Config.PhysicsAuthorityMode
+	local cfg = self.cfg or Config
+	local mode = dtRoot:GetAttribute(DragonAttributes.PhysicsAuthorityMode) or cfg.PhysicsAuthorityMode
 	local now = os.clock()
 	if mode == "Server" and (now - self.lastSync >= self.syncInterval) then
 		self.lastSync = now
@@ -287,20 +289,24 @@ function WyvernInput:Step(dt)
 			hint = "W/S avanzar/frenar | A/D alabeo | Space/Ctrl subir/bajar | R reset"
 		end
 
+		local title = string.upper((cfg and cfg.DisplayName) or "WYVERN")
 		self.infoLabel.Text = string.format(
-			"<b>WYVERN V040 [%s]</b>\nEstado: <font color='#FFAA00'><b>%s</b></font> | Vel: <b>%.1f</b> (Dive +%.1f)\nPitch: <b>%+.1f°</b> | Roll: <b>%+.1f°</b> | Mode: <b>%s</b>\n%s\n<font color='#B8C4D0'>%s</font>",
+			"<b>%s [%s]</b>\nEstado: <font color='#FFAA00'><b>%s</b></font> | Vel: <b>%.1f</b> (Dive +%.1f)\nPitch: <b>%+.1f°</b> | Roll: <b>%+.1f°</b> | Mode: <b>%s</b>\n%s\n<font color='#B8C4D0'>%s</font>",
+			title,
 			mode == "ClientDelegated" and "CONFIG B: CLIENT" or "CONFIG A: SERVER",
 			fState, spd, diveSpd, pitch, roll, dtRoot:GetAttribute(DragonAttributes.MotionState) or "-", boostTxt, hint
 		)
 	end
 end
 
-function WyvernInput:Enter(sessionId, dtRoot)
-	if self.active and self.sessionId == sessionId then return end
+function WyvernInput:Enter(sessionId, dtRoot, profileCfg)
+	if self.active and self.sessionId == sessionId and self.dtRoot == dtRoot then return end
 	self:Exit()
 	self.active = true
 	self.sessionId = sessionId
 	self.dtRoot = dtRoot
+	self.cfg = profileCfg or Config
+	self.syncInterval = 1 / ((self.cfg and self.cfg.InputSendHz) or Config.InputSendHz)
 	self.lastSync = 0
 	self:_clearInputs()
 	self.hud.Enabled = true
