@@ -21,6 +21,9 @@ local DragonController = require(wyvV040:WaitForChild("Shared"):WaitForChild("Mo
 local GroundLocomotion = require(wyvV040:WaitForChild("Shared"):WaitForChild("Motion"):WaitForChild("GroundLocomotion"))
 local MountAuthority = require(script.Parent:WaitForChild("MountAuthority"))
 local ServerSanityValidator = require(script.Parent:WaitForChild("ServerSanityValidator"))
+local HabitatService = require(script.Parent:WaitForChild("HabitatService"))
+local DragonPopulationService = require(script.Parent:WaitForChild("DragonPopulationService"))
+local DragonAutonomy = require(script.Parent:WaitForChild("DragonAutonomy"))
 
 local oldSSS = ServerScriptService:FindFirstChild("WyvernFlightV2")
 if oldSSS then
@@ -74,6 +77,10 @@ end
 local dragonsByModel = {}
 local activeRecordByRider = {}
 
+local habitatService = HabitatService.new()
+local populationService = DragonPopulationService.new(habitatService)
+local autonomyService = DragonAutonomy.new(habitatService)
+
 local function attachDragonEntity(wyvern)
 	if dragonsByModel[wyvern] or not wyvern:IsDescendantOf(Workspace) then
 		return
@@ -102,6 +109,22 @@ local function attachDragonEntity(wyvern)
 	wyvern:SetAttribute(DragonAttributes.EntityId, entityId)
 	dtRoot:SetAttribute(DragonAttributes.VariantId, variantId)
 	dtRoot:SetAttribute(DragonAttributes.EntityId, entityId)
+
+	local ownershipState = wyvern:GetAttribute(DragonAttributes.OwnershipState)
+	if ownershipState ~= "Wild" and ownershipState ~= "Tamed" then
+		ownershipState = "Tamed"
+	end
+	local controlState = wyvern:GetAttribute(DragonAttributes.ControlState) or "Autonomous"
+	local ownerUserId = tonumber(wyvern:GetAttribute(DragonAttributes.OwnerUserId)) or 0
+	local habitatId = tostring(wyvern:GetAttribute(DragonAttributes.HabitatId) or "")
+	wyvern:SetAttribute(DragonAttributes.OwnershipState, ownershipState)
+	wyvern:SetAttribute(DragonAttributes.ControlState, controlState)
+	wyvern:SetAttribute(DragonAttributes.OwnerUserId, ownerUserId)
+	wyvern:SetAttribute(DragonAttributes.HabitatId, habitatId)
+	dtRoot:SetAttribute(DragonAttributes.OwnershipState, ownershipState)
+	dtRoot:SetAttribute(DragonAttributes.ControlState, controlState)
+	dtRoot:SetAttribute(DragonAttributes.OwnerUserId, ownerUserId)
+	dtRoot:SetAttribute(DragonAttributes.HabitatId, habitatId)
 
 	wyvern.PrimaryPart = hrp
 	hrp.Size = cfg.ColliderSize
@@ -185,7 +208,7 @@ local function attachDragonEntity(wyvern)
 	prompt.MaxActivationDistance = cfg.MountPromptDistance
 	prompt.HoldDuration = cfg.MountPromptHoldSec
 	prompt.RequiresLineOfSight = false
-	prompt.Enabled = true
+	prompt.Enabled = (ownershipState ~= "Wild")
 	prompt.Parent = promptAtt
 
 	local function getAuthorityMode()
@@ -313,6 +336,8 @@ local function attachDragonEntity(wyvern)
 	mountAuth.callbacks.OnMounted = function(player, char, _sid)
 		activeRecordByRider[player] = record
 		clearInputs()
+		wyvern:SetAttribute(DragonAttributes.ControlState, "Mounted")
+		dtRoot:SetAttribute(DragonAttributes.ControlState, "Mounted")
 		serverController:SetRiderExcluded(char)
 		serverController:NotifyMounted(Workspace:GetServerTimeNow())
 
@@ -334,6 +359,8 @@ local function attachDragonEntity(wyvern)
 		if prevRider and activeRecordByRider[prevRider] == record then
 			activeRecordByRider[prevRider] = nil
 		end
+		wyvern:SetAttribute(DragonAttributes.ControlState, "Autonomous")
+		dtRoot:SetAttribute(DragonAttributes.ControlState, "Autonomous")
 		serverController:SetRiderExcluded(nil)
 		dtRoot:SetAttribute(DragonAttributes.SyncOwnerUserId, 0)
 		settleGroundedState()
@@ -346,6 +373,9 @@ local function attachDragonEntity(wyvern)
 	end))
 
 	table.insert(record.conns, prompt.Triggered:Connect(function(player)
+		if wyvern:GetAttribute(DragonAttributes.OwnershipState) == "Wild" then
+			return
+		end
 		if activeRecordByRider[player] and activeRecordByRider[player] ~= record then
 			return
 		end
@@ -372,6 +402,7 @@ local function attachDragonEntity(wyvern)
 	local function cleanupDragon()
 		if not dragonsByModel[wyvern] then return end
 		dragonsByModel[wyvern] = nil
+		autonomyService:Unregister(record)
 		if mountAuth:IsMounted() then
 			mountAuth:Dismount("wyvern_removed", true)
 		end
@@ -405,9 +436,11 @@ local function attachDragonEntity(wyvern)
 		local forcedMountTest = dtRoot:GetAttribute("Wyvern_TestMountPlayerId")
 		if type(forcedMountTest) == "number" and forcedMountTest > 0 then
 			dtRoot:SetAttribute("Wyvern_TestMountPlayerId", nil)
-			local p = Players:GetPlayerByUserId(forcedMountTest)
-			if p and (not activeRecordByRider[p] or activeRecordByRider[p] == record) then
-				mountAuth:Mount(p)
+			if wyvern:GetAttribute(DragonAttributes.OwnershipState) ~= "Wild" then
+				local p = Players:GetPlayerByUserId(forcedMountTest)
+				if p and (not activeRecordByRider[p] or activeRecordByRider[p] == record) then
+					mountAuth:Mount(p)
+				end
 			end
 		end
 		if dtRoot:GetAttribute("Wyvern_TestDismount") == true then
@@ -435,6 +468,9 @@ local function attachDragonEntity(wyvern)
 	end)
 
 	dragonsByModel[wyvern] = record
+	if ownershipState == "Wild" then
+		autonomyService:Register(record)
+	end
 
 	task.spawn(function()
 		task.wait(0.2)
@@ -518,4 +554,9 @@ Workspace.ChildAdded:Connect(function(ch)
 	end
 end)
 
-print("[WyvernV044] Bootstrap multi-variante listo en servidor.")
+RunService.Heartbeat:Connect(function()
+	populationService:Step(os.clock())
+	autonomyService:Step(2)
+end)
+
+print("[WyvernV044] Bootstrap multi-variante + V047 Wild Habitats listo en servidor.")

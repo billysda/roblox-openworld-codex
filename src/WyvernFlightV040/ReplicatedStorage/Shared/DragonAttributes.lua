@@ -67,6 +67,16 @@ local DragonAttributes = {
 	SanityStrikes = "Wyvern_SanityStrikes",
 	LastCorrectionReason = "Wyvern_LastCorrectionReason",
 	SyncOwnerUserId = "Wyvern_SyncOwnerUserId",
+
+	-- V047: Estados salvajes, propiedad y habitat
+	OwnershipState = "Wyvern_OwnershipState", -- "Wild" | "Tamed"
+	ControlState = "Wyvern_ControlState", -- "Autonomous" | "Mounted"
+	BehaviorState = "Wyvern_BehaviorState", -- "WILD_IDLE" | "WILD_WANDER" | "WILD_OBSERVE" | "WILD_RETURN" | "WILD_WAIT"
+	OwnerUserId = "Wyvern_OwnerUserId",
+	HabitatId = "Wyvern_HabitatId",
+	Temperament = "Wyvern_Temperament",
+	AllowFlight = "Wyvern_AllowFlight",
+	ObserveTargetUserId = "Wyvern_ObserveTargetUserId",
 }
 
 return DragonAttributes

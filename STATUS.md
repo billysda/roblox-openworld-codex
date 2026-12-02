@@ -1,3 +1,30 @@
+# 2026-12-02 — V047 — Wild Dragon Habitat System (Blender intacto + Studio + Git)
+
+- **Estado:** **Prototipo funcional implementado y verificado en Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v047-wild-habitats` (desde `bc65421`, preservando la corrección de transparencia `AlphaMode = Transparency` en `Bosque`, `Rayo`, `Hielo` y `Tierra`). **Place no publicado**, **`Agua` excluida e intacta**. Pendiente de validación visual humana en Studio.
+- **Hallazgos dirigidos de HTTYD (`place 75663528075786 CMO ENTRENAR A TU DRAGN(5).rbxlx`):**
+  - `DragonAutonomy` (`ReplicatedStorage.Client.classes.Objects.Dragons.DragonRigReplicator.Physics.DragonAutonomy`) es solo seguimiento cliente de mascota (`WalkCatToPlayer`/`TeleportCatToPlayer` cuando `Mounted_<uid>` es falso), **no** IA salvaje territorial.
+  - `ClientDragonNpc` + `ClientDragonNpcReplication` usan tag `NpcDragon` de `CollectionService` y carpeta `Workspace.NpcDragonCharacters` para separar NPCs salvajes/enemigos de dragones de jugador (`DragonReplicationClient` + `DragonOwnership`), con presupuestos por grupo en `SimulationGroups` / `SimulationScheduler` (`DragonNpcs` `MaxFrameTime = 0.00066`, `Distance = 2400..7000`).
+  - La lógica autoritativa de spawn, territorio y población de servidor no está presente en el `.rbxlx` exportado por cliente (`UniversalSynSaveInstance`), por lo que en V047 se implementó la arquitectura autoritativa de servidor sobre nuestro motor V044.
+- **Archivos tocados / creados:**
+  - [DragonAttributes.lua](src/WyvernFlightV040/ReplicatedStorage/Shared/DragonAttributes.lua): añadidos `OwnershipState`, `ControlState`, `BehaviorState`, `OwnerUserId`, `HabitatId`, `Temperament`, `AllowFlight`, `ObserveTargetUserId`.
+  - [DragonProfiles.lua](src/WyvernFlightV040/ReplicatedStorage/Config/DragonProfiles.lua): añadida fábrica única reutilizable `DragonProfiles.CreatePhysicalEntity(variantId, spawnCFrame, options)` (sin duplicar `VisualRig` ni `KeyframeSequence`).
+  - [HabitatService.lua](src/WyvernFlightV040/ServerScriptService/HabitatService.lua): registro en `Workspace.DragonHabitats` + tag `DragonHabitat` y cálculo de distancia a la **región** (`GetRegionDistance`).
+  - [DragonPopulationService.lua](src/WyvernFlightV040/ServerScriptService/DragonPopulationService.lua): administrador central cada `2.0 s`, tope global `8`, raycast + `GetPartBoundsInBox` (`Enum.RaycastFilterType.Exclude`) evitando aparecer frente al jugador, y retirada tras `DespawnGraceSeconds` conservando metadatos ligeros.
+  - [DragonAutonomy.lua](src/WyvernFlightV040/ServerScriptService/DragonAutonomy.lua): máquina de estados `WILD_IDLE`, `WILD_WANDER`, `WILD_OBSERVE`, `WILD_RETURN`, `WILD_WAIT` a `~2 Hz` distribuidos (`budget = 2`/frame), movimiento directo y `PathfindingService` con cooldown `4 s` / máximo `2` reintentos solo ante bloqueo.
+  - [WyvernBootstrap.server.lua](src/WyvernFlightV040/ServerScriptService/WyvernBootstrap.server.lua): integración central, separación `Wild`/`Tamed` y `Autonomous`/`Mounted`, bloqueo de montura en salvajes (`DT_NeckMountPrompt.Enabled = false` + validación servidor) manteniendo los `8` dragones originales montables.
+  - [DragonIK.lua](src/WyvernFlightV040/StarterPlayerScripts/DragonIK.lua): prioridad a `Wyvern_ObserveTargetUserId` en `HeadIK` no montado.
+  - Studio `Edit`: `Workspace.DragonHabitats.Bosque_Test_01` en `(750, 12, 750)` (`Size = 500, 24, 500`, invisible, anclado, sin colisión, `HabitatRadius = 250`, `ActivationDistance = 600`, `DeactivationDistance = 900`, `DespawnGraceSeconds = 30`, `MaxPopulation = 2`, `Temperament = "Passive"`, `AllowFlight = false`, `Enabled = true`).
+- **Pruebas en `Play Solo` (`start_stop_play` -> `Edit` limpio):**
+  - Fase 1 (`1` `Bosque` salvaje): inactivo en spawn (`wildCount=0` a `752` st `> 600`); aparición válida en `(810.7, 3.9, 639.3)` al acercarse; bloqueo de montura verificado (`PromptEn=false`, `Ctrl=Autonomous`, `MountState=UNMOUNTED`); `WILD_IDLE` -> `WILD_WANDER` (`maxMoved=9.9`, `WyvernV040_Run` `spd=0.53` en cliente); `WILD_OBSERVE` (`ObsTarget=10422653169`); `WILD_RETURN` activado al salir de `250` st (`290 -> 268.4` st); retirada por distancia (`DespawnTest despawned=true`).
+  - Fase 2 (`2` `Bosque` salvajes): coexistencia (`count=2`, separación `264.1` st, `EntityId` independientes `Bosque_6a8a10f2` y `Bosque_756dffd7`, `DragonRig` y `WyvernHeadLookIK` en ambos en cliente; `ServerInst=1,785,672`, `ServerMem=5,543.8 MB`, `ClientInst=263,631`, `ClientMem=5,538.0 MB`).
+  - Regresión de montura en `GranWyvernFuego`: `Mounted/MOUNTED -> Autonomous/UNMOUNTED`; `0` errores `[Wyvern*]` en consola.
+- **Tiempos por etapa:** Investigación `~1.5 min` | Implementación `~5.5 min` | Validación y corrección `~9.5 min` (total `~16.5 min`).
+- **Limitaciones conocidas:**
+  - Durante la prueba manual de `WILD_RETURN`, mover `HumanoidRootPart` manualmente a `X=1040` (fuera del borde de la primera `Baseplate` en `X=1024`) destruyó ese modelo por caída al vacío; se verificó `WILD_RETURN` antes de la caída y se limpió antes de las pruebas de despawn y coexistencia.
+  - `AllowFlight = false` en `Bosque_Test_01` (vuelo salvaje fuera del alcance mínimo actual).
+
+---
+
 # 2026-12-01 — V046.1 — Corrección del pipeline de animaciones multi-variante y membranas (Blender + Studio + Git)
 
 - **Estado:** **Completado y verificado en Blender y Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (**Place no publicado**, **animaciones locales sin publicar permanentemente**, **`Tierra`/`Oscuro` sin modificar**, **`Agua` excluida e intacta**). Pendiente de validación visual humana en Studio por el usuario.

@@ -207,7 +207,20 @@ function DragonIK:_computeDesiredHeadGoal(st, rigCF)
 
 	if not isMounted then
 		local effPos = self.endEffector and self.endEffector.TransformedWorldCFrame.Position or rigCF.Position
-		local playerTarget = findNearestPlayerTarget(effPos, cfg.HeadIKUnmountedRange or 45.0, rigFwd)
+		local playerTarget = nil
+		local observeUid = self.dtRoot and tonumber(self.dtRoot:GetAttribute("Wyvern_ObserveTargetUserId")) or 0
+		if observeUid and observeUid > 0 then
+			local targetPlr = Players:GetPlayerByUserId(observeUid)
+			local ch = targetPlr and targetPlr.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			local head = ch and (ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart"))
+			if ch and hum and hum.Health > 0 and head and (head.Position - effPos).Magnitude <= (cfg.HeadIKUnmountedRange or 45.0) + 12.0 then
+				playerTarget = head.Position
+			end
+		end
+		if not playerTarget then
+			playerTarget = findNearestPlayerTarget(effPos, cfg.HeadIKUnmountedRange or 45.0, rigFwd)
+		end
 		if not playerTarget then
 			return CFrame.identity, 0.0
 		end

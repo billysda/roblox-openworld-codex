@@ -350,4 +350,95 @@ function DragonProfiles.ClearCache()
 	table.clear(resolvedCache)
 end
 
+-- V047: Fabrica unica reutilizable para instanciar entidades fisicas desacopladas desde DragonProfiles.
+-- No duplica plantillas visuales ni KeyframeSequences; DragonRigReplicator clona el VisualRig compartido en cliente.
+function DragonProfiles.CreatePhysicalEntity(variantId, spawnCFrame, options)
+	local opts = type(options) == "table" and options or {}
+	local resolvedId = (type(variantId) == "string" and DragonProfiles.Profiles[variantId]) and variantId or "Tierra"
+	local cfg = DragonProfiles.GetConfigForVariant(resolvedId)
+
+	local model = Instance.new("Model")
+	model.Name = opts.modelName or string.format("WildWyvern_%s_%s", resolvedId, tostring(opts.entityId or "01"):sub(1, 8))
+
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Size = cfg.ColliderSize or Vector3.new(5.6, 2.8, 8.4)
+	hrp.Transparency = 1
+	hrp.CanCollide = true
+	hrp.CanTouch = true
+	hrp.CanQuery = true
+	hrp.Massless = false
+	hrp.Anchored = false
+	hrp.CFrame = spawnCFrame or CFrame.new(0, 10, 0)
+	hrp.Parent = model
+
+	local dtRoot = Instance.new("Part")
+	dtRoot.Name = "DT_Root"
+	dtRoot.Size = Vector3.new(6, 4, 8)
+	dtRoot.Transparency = 1
+	dtRoot.CanCollide = false
+	dtRoot.CanTouch = false
+	dtRoot.CanQuery = false
+	dtRoot.Massless = true
+	dtRoot.Anchored = false
+	dtRoot.CFrame = hrp.CFrame
+	dtRoot.Parent = model
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "DT_RootWeld"
+	weld.Part0 = hrp
+	weld.Part1 = dtRoot
+	weld.Parent = dtRoot
+
+	local hum = Instance.new("Humanoid")
+	hum.Name = "Humanoid"
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.RequiresNeck = false
+	hum.AutomaticScalingEnabled = false
+	hum.AutoRotate = false
+	hum.HipHeight = cfg.GroundHipHeight or 2.5
+	hum.Parent = model
+
+	model.PrimaryPart = hrp
+	model:SetAttribute("Wyvern_IsDragon", true)
+	model:SetAttribute("Wyvern_VariantId", resolvedId)
+	dtRoot:SetAttribute("Wyvern_VariantId", resolvedId)
+
+	if opts.entityId then
+		model:SetAttribute("Wyvern_EntityId", opts.entityId)
+		dtRoot:SetAttribute("Wyvern_EntityId", opts.entityId)
+	end
+	if opts.authorityMode then
+		dtRoot:SetAttribute("Wyvern_AuthorityMode", opts.authorityMode)
+	end
+	if opts.ownershipState then
+		model:SetAttribute("Wyvern_OwnershipState", opts.ownershipState)
+		dtRoot:SetAttribute("Wyvern_OwnershipState", opts.ownershipState)
+	end
+	if opts.controlState then
+		model:SetAttribute("Wyvern_ControlState", opts.controlState)
+		dtRoot:SetAttribute("Wyvern_ControlState", opts.controlState)
+	end
+	if opts.ownerUserId ~= nil then
+		model:SetAttribute("Wyvern_OwnerUserId", opts.ownerUserId)
+		dtRoot:SetAttribute("Wyvern_OwnerUserId", opts.ownerUserId)
+	end
+	if opts.habitatId ~= nil then
+		model:SetAttribute("Wyvern_HabitatId", opts.habitatId)
+		dtRoot:SetAttribute("Wyvern_HabitatId", opts.habitatId)
+	end
+	if opts.temperament ~= nil then
+		dtRoot:SetAttribute("Wyvern_Temperament", opts.temperament)
+		dtRoot:SetAttribute("Wyvern_Temperament", opts.temperament)
+	end
+	if opts.allowFlight ~= nil then
+		model:SetAttribute("Wyvern_AllowFlight", opts.allowFlight == true)
+		dtRoot:SetAttribute("Wyvern_AllowFlight", opts.allowFlight == true)
+	end
+
+	return model
+end
+
 return DragonProfiles
