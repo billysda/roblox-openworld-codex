@@ -1,5 +1,5 @@
 {
-  "schema_version": "V046_BUILD_AND_STUDIO_1.0",
+  "schema_version": "V046.1_ANIMATION_PIPELINE_1.0",
   "dragons_root": "E:\\Games\\Dragons proyects",
   "unmapped_entries": [],
   "obsolete_repo_references": [
@@ -17491,8 +17491,8 @@
         "local_animations": {
           "Idle1": "WyvernFuego_Idle1 (101)",
           "Idle2": "WyvernFuego_Idle2 (101)",
-          "Run": "WyvernFuego_Run (17)",
-          "FlightLoop": "WyvernFuego_FlightLoop (46)"
+          "Run": "WyvernFuego_Run (18)",
+          "FlightLoop": "WyvernFuego_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -17507,7 +17507,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "Wyvern_Grande_Fuego_Emision.png preparada en disco (1024x1024); Import 3D subio ColorMap/NormalMap; EmissiveMaskContent pendiente de subida manual si se desea brillo adicional."
+        "notes": "Wyvern_Grande_Fuego_Emision.png preparada en disco (1024x1024); Import 3D subio ColorMap/NormalMap; EmissiveMaskContent pendiente de subida manual si se desea brillo adicional.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 18,
+          "double_sided_meshes": "4/4",
+          "full_bone_every_frame": true
+        }
       }
     },
     "Agua": {
@@ -29562,7 +29569,7 @@
           "Idle1": "WyvernBosque_Idle1 (101)",
           "Idle2": "WyvernBosque_Idle2 (101)",
           "Run": "WyvernBosque_Run (17)",
-          "FlightLoop": "WyvernBosque_FlightLoop (46)"
+          "FlightLoop": "WyvernBosque_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -29577,7 +29584,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "93 huesos preservados (incluyendo Espinas_Der/Izq_1..5); cola Cola_1_086..Cola_7_092."
+        "notes": "93 huesos preservados (incluyendo Espinas_Der/Izq_1..5); cola Cola_1_086..Cola_7_092.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 17,
+          "double_sided_meshes": "4/4",
+          "full_bone_every_frame": true
+        }
       }
     },
     "Rayo": {
@@ -35490,7 +35504,7 @@
           "Idle1": "WyvernRayo_Idle1 (101)",
           "Idle2": "WyvernRayo_Idle2 (101)",
           "Run": "WyvernRayo_Run (17)",
-          "FlightLoop": "WyvernRayo_FlightLoop (46)"
+          "FlightLoop": "WyvernRayo_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -35505,7 +35519,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "Suavizado cierre FlightLoop en kf 45->46 (80/24 s == kf1) eliminando salto de 0.1822 m; HeadIK +136 deg X calibrado."
+        "notes": "Suavizado cierre FlightLoop en kf 45->46 (80/24 s == kf1) eliminando salto de 0.1822 m; HeadIK +136 deg X calibrado.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 17,
+          "double_sided_meshes": "4/4",
+          "full_bone_every_frame": true
+        }
       }
     },
     "Viento": {
@@ -41725,8 +41746,8 @@
         "local_animations": {
           "Idle1": "WyvernViento_Idle1 (101)",
           "Idle2": "WyvernViento_Idle2 (101)",
-          "Run": "WyvernViento_Run (17)",
-          "FlightLoop": "WyvernViento_FlightLoop (46)"
+          "Run": "WyvernViento_Run (27)",
+          "FlightLoop": "WyvernViento_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -41741,7 +41762,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "84 huesos + plumas Cuerpo_Plumas_5_0/6_0 preservadas con DoubleSided=true + AlphaMode.Transparency."
+        "notes": "84 huesos + plumas Cuerpo_Plumas_5_0/6_0 preservadas con DoubleSided=true + AlphaMode.Transparency.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 27,
+          "double_sided_meshes": "6/6",
+          "full_bone_every_frame": true
+        }
       }
     },
     "Hielo": {
@@ -47907,8 +47935,8 @@
         "local_animations": {
           "Idle1": "WyvernHielo_Idle1 (101)",
           "Idle2": "WyvernHielo_Idle2 (101)",
-          "Run": "WyvernHielo_Run (17)",
-          "FlightLoop": "WyvernHielo_FlightLoop (46)"
+          "Run": "WyvernHielo_Run (18)",
+          "FlightLoop": "WyvernHielo_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -47923,7 +47951,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "Cuerpo_Pelo_0 preservado con DoubleSided=true y AlphaMode=Transparency."
+        "notes": "Cuerpo_Pelo_0 preservado con DoubleSided=true y AlphaMode=Transparency.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 18,
+          "double_sided_meshes": "5/5",
+          "full_bone_every_frame": true
+        }
       }
     },
     "Luz": {
@@ -53550,7 +53585,7 @@
           "Idle1": "WyvernLuz_Idle1 (101)",
           "Idle2": "WyvernLuz_Idle2 (101)",
           "Run": "WyvernLuz_Run (17)",
-          "FlightLoop": "WyvernLuz_FlightLoop (46)"
+          "FlightLoop": "WyvernLuz_FlightLoop (80)"
         },
         "calibration": {
           "MountBoneOffset": [
@@ -53565,7 +53600,14 @@
           ],
           "GroundHipHeight": 2.5
         },
-        "notes": "81 huesos deformantes en Studio (Hocico_032 preservado; Pecho_Central_074 hoja sin pesos omitida por FBX add_leaf_bones=False); HeadIK +125 deg X calibrado."
+        "notes": "81 huesos deformantes en Studio (Hocico_032 preservado; Pecho_Central_074 hoja sin pesos omitida por FBX add_leaf_bones=False); HeadIK +125 deg X calibrado.",
+        "v046_1_lossless": {
+          "flight_frames": 80,
+          "flight_duration_sec": 3.29167,
+          "run_frames": 17,
+          "double_sided_meshes": "4/4",
+          "full_bone_every_frame": true
+        }
       }
     }
   }

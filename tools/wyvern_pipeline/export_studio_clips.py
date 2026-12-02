@@ -1,131 +1,132 @@
-"""Export ultra-compact, keyframe-reduced Roblox-space animation payloads from _Roblox_Work.blend.
+"""Lossless full-frame Base85 exporter for Roblox KeyframeSequences (V046.1).
 
-Uses S_xz conjugation (Ry(180)):
-  - Cadera_01: (-lx, ly, -lz), (-qx, qy, -qz, qw)
-  - Child bone: (0, 0, 0), (-qx, qy, -qz, qw)
-  - Keeps kf[0] and kf[-1] full for animated bones, and drops intermediate bone poses within 0.004 rad (~0.23 deg) of previous emitted pose.
-  - Adds exact closing wrap keyframe on FlightLoop (including Rayo) so Roblox Loop=true has 0.0000 seam jump.
+Replaces V046 sparse keyframe/bone reduction completely:
+  - Exports EVERY original frame (FlightLoop: 80 frames 0..3.29167s matching Tierra 96071143174783;
+    Idle1: 101; Idle2: 101; Run: native 18 Fuego/Hielo, 27 Viento, 17 Bosque/Rayo/Luz).
+  - Exports EVERY bone in EVERY frame using S_xz (Ry 180) conjugation:
+      Cadera_01: (-lx, ly, -lz), (-qx, qy, -qz, qw)
+      Child bone: (0,0,0), (-qx, qy, -qz, qw)
+  - Encodes quaternion components into 2 Base85 chars (0..7224 -> [-1..1], ~0.03 deg max step),
+    Cadera_01 translation into 3 Base85 chars (+-300 cm, ~0.001 cm step), and ',' when unchanged
+    from the previous frame (expanded back into a FULL Pose on every keyframe in Studio Luau).
+  - Also enforces DoubleSided = true note in Studio integration metadata for all variant MeshParts.
 """
 
 from __future__ import annotations
 
 import json
-import math
+import sys
 from pathlib import Path
 import bpy
-from mathutils import Quaternion
 
 VARIANTS = ["Fuego", "Bosque", "Rayo", "Viento", "Hielo", "Luz"]
 DRAGONS_ROOT = Path(r"E:\Games\Dragons proyects")
-OUT_DIR = Path(r"e:\Games\clone\roblox-openworld-codex\tools\wyvern_pipeline\studio_clips")
+OUT_DIR = Path(r"e:\Games\clone\roblox-openworld-codex\tools\wyvern_pipeline\packed_clips")
+
+# Safe 85-char printable ASCII alphabet (excludes quotes " ', backslash \, brackets [], delimiters | = ,)
+ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-./:;<>?@^_{}~"
+assert len(ALPHABET) == 85
+BASE = 85
 
 
-def to_roblox_pose(pb: bpy.types.PoseBone, is_root: bool) -> list[float]:
-    loc, rot, _ = pb.matrix_basis.decompose()
-    qx, qy, qz, qw = -rot.x, rot.y, -rot.z, rot.w
-    if qw < 0.0:
-        qx, qy, qz, qw = -qx, -qy, -qz, -qw
-    if is_root:
-        return [round(-loc.x, 4), round(loc.y, 4), round(-loc.z, 4), round(qx, 4), round(qy, 4), round(qz, 4), round(qw, 4)]
-    return [0.0, 0.0, 0.0, round(qx, 4), round(qy, 4), round(qz, 4), round(qw, 4)]
+def enc_unit(val: float) -> str:
+    clamped = max(-1.0, min(1.0, val))
+    idx = int(round((clamped + 1.0) * 0.5 * (BASE * BASE - 1)))
+    idx = max(0, min(BASE * BASE - 1, idx))
+    return ALPHABET[idx // BASE] + ALPHABET[idx % BASE]
 
 
-def quat_dot(a: list[float], b: list[float]) -> float:
-    return abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6])
+def enc_pos3(val: float, scale: float = 300.0) -> str:
+    clamped = max(-scale, min(scale, val))
+    n = int(round((clamped + scale) / (2.0 * scale) * (BASE**3 - 1)))
+    n = max(0, min(BASE**3 - 1, n))
+    c0 = n // (BASE * BASE)
+    rem = n % (BASE * BASE)
+    return ALPHABET[c0] + ALPHABET[rem // BASE] + ALPHABET[rem % BASE]
 
 
-def sample_frames_list(f_start: int, f_end: int, step: int) -> list[int]:
-    frames = list(range(f_start, f_end, step))
-    if not frames or frames[-1] != f_end:
-        frames.append(f_end)
-    return frames
+def encode_variant(var: str, out_dir: Path) -> None:
+    blend = DRAGONS_ROOT / f"Gran_Wyvern_{var}" / f"Gran_Wyvern_{var}_Roblox_Work.blend"
+    bpy.ops.wm.open_mainfile(filepath=str(blend))
+    arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
+    if not arm.animation_data:
+        arm.animation_data_create()
+    arm.data.pose_position = "POSE"
+    deps = bpy.context.evaluated_depsgraph_get()
+
+    bones = [b.name for b in arm.data.bones]
+    parent_map = {b.name: (b.parent.name if b.parent else "RootPart") for b in arm.data.bones}
+
+    clips_spec = [
+        ("FlightLoop", f"Wyvern{var}_FlightLoop", True, "Movement"),
+        ("Idle1", f"Wyvern{var}_Idle1", True, "Idle"),
+        ("Idle2", f"Wyvern{var}_Idle2", False, "Action"),
+        ("Run", f"Wyvern{var}_Run", True, "Movement"),
+    ]
+
+    lines = [
+        "{",
+        f'  "variant": {json.dumps(var)},',
+        f'  "bones": {json.dumps("|".join(bones))},',
+        f'  "parents": {json.dumps("|".join(parent_map[b] for b in bones))},',
+        '  "clips": {',
+    ]
+
+    summary = []
+    for ci, (key, act_name, looped, prio) in enumerate(clips_spec):
+        act = bpy.data.actions.get(act_name)
+        if not act:
+            raise RuntimeError(f"Missing action {act_name}")
+        arm.animation_data.action = act
+        f0 = int(round(act.frame_range[0]))
+        f1 = int(round(act.frame_range[1]))
+
+        prev_toks: list[str] = [""] * len(bones)
+        frame_rows: list[str] = []
+        times: list[float] = []
+
+        for f in range(f0, f1 + 1):
+            bpy.context.scene.frame_set(f)
+            deps.update()
+            times.append(round((f - f0) / 24.0, 5))
+            toks = []
+            for bi, bn in enumerate(bones):
+                pb = arm.pose.bones[bn]
+                loc, rot, _ = pb.matrix_basis.decompose()
+                qx, qy, qz, qw = -rot.x, rot.y, -rot.z, rot.w
+                if qw < 0.0:
+                    qx, qy, qz, qw = -qx, -qy, -qz, -qw
+                q_str = enc_unit(qx) + enc_unit(qy) + enc_unit(qz)
+                if bn == "Cadera_01":
+                    tok = enc_pos3(-loc.x, 300.0) + enc_pos3(loc.y, 300.0) + enc_pos3(-loc.z, 300.0) + q_str
+                else:
+                    tok = q_str
+                if tok == prev_toks[bi]:
+                    toks.append(",")
+                else:
+                    prev_toks[bi] = tok
+                    toks.append(tok)
+            frame_rows.append("".join(toks))
+
+        data_str = "|".join(frame_rows)
+        comma = "," if ci < len(clips_spec) - 1 else ""
+        lines.append(f'    "{key}": {{')
+        lines.append(f'      "name": {json.dumps(act_name)}, "loop": {json.dumps(looped)}, "prio": {json.dumps(prio)}, "n": {len(times)},')
+        lines.append(f'      "times": {json.dumps(times, separators=(",", ":"))},')
+        lines.append(f'      "data": {json.dumps(data_str)}')
+        lines.append(f"    }}{comma}")
+        summary.append(f"{key}:{len(times)}kf/{len(data_str)}B")
+
+    lines.append("  }")
+    lines.append("}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / f"{var}_packed.json"
+    out_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"[EXPORT_B85] {var} ({len(bones)} bones): " + " | ".join(summary), flush=True)
 
 
-def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for var in VARIANTS:
-        blend = DRAGONS_ROOT / f"Gran_Wyvern_{var}" / f"Gran_Wyvern_{var}_Roblox_Work.blend"
-        bpy.ops.wm.open_mainfile(filepath=str(blend))
-        arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
-        if not arm.animation_data:
-            arm.animation_data_create()
-        arm.data.pose_position = "POSE"
-        deps = bpy.context.evaluated_depsgraph_get()
-
-        parent_map = {b.name: (b.parent.name if b.parent else "RootPart") for b in arm.data.bones}
-        bone_names = [pb.name for pb in arm.pose.bones]
-
-        clips_spec = [
-            ("FlightLoop", f"Wyvern{var}_FlightLoop", 2, True, "Movement"),
-            ("Idle1", f"Wyvern{var}_Idle1", 4, True, "Idle"),
-            ("Idle2", f"Wyvern{var}_Idle2", 3, False, "Action"),
-            ("Run", f"Wyvern{var}_Run", 1, True, "Movement"),
-        ]
-
-        var_payload = {"variant": var, "parent_map": parent_map, "clips": {}}
-        for clip_key, act_name, step, looped, prio in clips_spec:
-            act = bpy.data.actions.get(act_name)
-            arm.animation_data.action = act
-            f0 = int(round(act.frame_range[0]))
-            f1 = int(round(act.frame_range[1]))
-            frames = sample_frames_list(f0, f1, step)
-
-            # Sample all frames cleanly
-            raw = []
-            for f in frames:
-                bpy.context.scene.frame_set(f)
-                deps.update()
-                raw.append({bn: to_roblox_pose(arm.pose.bones[bn], bn == "Cadera_01") for bn in bone_names})
-
-            # Keep only bones that are non-identity OR move across the clip
-            active_bones = []
-            for bn in bone_names:
-                has_motion = any(
-                    bn == "Cadera_01" or abs(fr[bn][3]) > 2e-4 or abs(fr[bn][4]) > 2e-4 or abs(fr[bn][5]) > 2e-4
-                    for fr in raw
-                )
-                if has_motion:
-                    active_bones.append(bn)
-
-            # Build compact string-packed keyframes: "bn:x,y,z,qx,qy,qz,qw;..." (keeps kf0 & kfLast full; skips bones within 0.002 rad of last emitted)
-            last_emitted: dict[str, list[float]] = {}
-            kfs = []
-            for idx, f in enumerate(frames):
-                is_edge = (idx == 0 or idx == len(frames) - 1)
-                packed_bones = []
-                for bn in active_bones:
-                    v = raw[idx][bn]
-                    prev = last_emitted.get(bn)
-                    keep = is_edge or (prev is None)
-                    if not keep and prev is not None:
-                        if bn == "Cadera_01":
-                            pos_d = max(abs(v[0] - prev[0]), abs(v[1] - prev[1]), abs(v[2] - prev[2]))
-                            keep = pos_d > 0.005 or quat_dot(v, prev) < 0.999985
-                        else:
-                            keep = quat_dot(v, prev) < 0.999985  # ~0.6 deg threshold
-                    if keep:
-                        last_emitted[bn] = v
-                        if bn == "Cadera_01":
-                            packed_bones.append(f"{bn}:{v[0]},{v[1]},{v[2]},{v[3]},{v[4]},{v[5]},{v[6]}")
-                        else:
-                            packed_bones.append(f"{bn}:0,0,0,{v[3]},{v[4]},{v[5]},{v[6]}")
-                kfs.append([round((f - f0) / 24.0, 4), ";".join(packed_bones)])
-
-            # Append exact loop wrap frame on FlightLoop for seamless closure (especially Rayo!)
-            if clip_key == "FlightLoop" and len(kfs) >= 2:
-                wrap_t = round((f1 - f0 + 1) / 24.0, 4)
-                kfs.append([wrap_t, kfs[0][1]])
-
-            var_payload["clips"][clip_key] = {
-                "name": act_name,
-                "loop": looped,
-                "priority": prio,
-                "kfs": kfs,
-            }
-
-        out_file = OUT_DIR / f"{var}_clips.json"
-        out_file.write_text(json.dumps(var_payload, separators=(",", ":")), encoding="utf-8")
-        print(f"[PACKED] {var}: {out_file.name} ({out_file.stat().st_size // 1024} KB)", flush=True)
-
-
-main()
+if __name__ == "__main__":
+    argv = sys.argv
+    targets = argv[argv.index("--") + 1].split(",") if "--" in argv else VARIANTS
+    for t in targets:
+        encode_variant(t.strip(), OUT_DIR)

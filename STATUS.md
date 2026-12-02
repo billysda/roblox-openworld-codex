@@ -1,3 +1,25 @@
+# 2026-12-01 — V046.1 — Corrección del pipeline de animaciones multi-variante y membranas (Blender + Studio + Git)
+
+- **Estado:** **Completado y verificado en Blender y Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (**Place no publicado**, **animaciones locales sin publicar permanentemente**, **`Tierra`/`Oscuro` sin modificar**, **`Agua` excluida e intacta**). Pendiente de validación visual humana en Studio por el usuario.
+- **Archivos tocados / limpiados:**
+  - `tools/wyvern_pipeline/export_studio_clips.py` (reescrito como exportador Base85 full-frame/full-bone sin reducción dispersa)
+  - `tools/wyvern_pipeline/manifest.json` (`schema_version = "V046.1_ANIMATION_PIPELINE_1.0"`, conteos reales de keyframes y notas de `DoubleSided`)
+  - Eliminados temporales: `pack_full_clips_base90.py`, `tools/wyvern_pipeline/packed_clips/` y `ReplicatedStorage._V0461_Decoder*` en Studio.
+  - Studio DataModel (`Edit`): Regeneradas las `24` `KeyframeSequence` locales de `Fuego`, `Bosque`, `Rayo`, `Viento`, `Hielo` y `Luz` en `ReplicatedStorage.WyvernV040.Assets`, más `DoubleSided = true` en todas sus `MeshPart` (`Fuego 4/4`, `Bosque 4/4`, `Rayo 4/4`, `Viento 6/6`, `Hielo 5/5`, `Luz 4/4`).
+- **Causa raíz y qué cambió:**
+  - **Poses perdidas en V046:** La reducción dispersa de keyframes (`step=2` en `FlightLoop`) y poda por umbral (`0.004 rad`) omitían poses de `Mandivula_029`, `Pata_Der_05`, `Cuello_1..3` y `Cabeza_028` en keyframes intermedios respecto a `Tierra` (`rbxassetid://96071143174783`, `80` kf completos).
+  - **Exportación full-frame lossless:** `export_studio_clips.py` exporta todos los fotogramas y todos los huesos en cada fotograma (`FlightLoop` `80` kf `0..3.29167 s`, `Idle1` `101` kf, `Idle2` `101` kf, `Run` nativo: `18` Fuego/Hielo, `27` Viento, `17` Bosque/Rayo/Luz) usando conjugación `S_xz` y codificación Base85.
+  - **Cierre y postura verificados en Studio `Edit`:** `t=0.00` == `t=3.29167` (`<0.1°`) en las 6 variantes, mandíbula cerrada estable (`~1°` de variación coherente con `Idle1`), `Pata_Der_05` y cuello completos en cada fotograma (`Fuego 84`, `Bosque 94`, `Rayo 84`, `Viento 85`, `Hielo 84`, `Luz 83` poses/kf), y `DoubleSided = true` en todas las mallas alares.
+- **Pruebas en `Play Solo` (`start_stop_play` -> `Edit` limpio):**
+  - Verificados los `8` dragones en runtime (`WyvernVisualRig` + `Oscuro` + `6` nuevas variantes; `AguaChildren=NONE`), `[WyvernV044]` y `[WyvernClientMain V044]` activos con `0` errores `[Wyvern*]` en Output.
+  - Vuelo activo probado en `GranWyvernFuego` (`WyvernV040_FlightLoop` `len=3.29, w=1.00`, `WyvernHeadLookIK=true, w=0.65`, `jawDegX=5.5`, `patRDeg=(-20.9,8.9,-19.3)`, `cola1Z=-0.7`), además de `Idle2` en `GranWyvernLuz` e `Idle1` en `GranWyvernViento` (`len=4.17, w=1.00`, `jawDegX=-0.0`).
+  - Limpieza final comprobada en `Edit`: `RS temp=0`, cero clones temporales en `Workspace`.
+- **Qué falta probar / hacer:**
+  - Validación visual directa en movimiento por el usuario en Roblox Studio (`HeadIK`, cola procedural, mandíbula, patas y membranas de las 6 variantes nuevas).
+  - Mantener `Agua` excluida hasta futura fase autorizada.
+
+---
+
 # 2026-12-01 — V046 — Procesamiento por lotes e integración de seis variantes (Blender + Studio + Git)
 
 - **Estado:** **Completado en Blender y Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (**Place no publicado**, **animaciones locales sin publicar permanentemente**, **`Agua` excluida e intacta**). Pendiente de validación visual humana en Studio por el usuario.
