@@ -108,6 +108,180 @@ DragonProfiles.Profiles = {
 			"Cola_7_082",
 		},
 	},
+
+	Fuego = {
+		VariantId = "Fuego",
+		DisplayName = "Gran Wyvern Fuego",
+		WyvernModelName = "GranWyvernFuego",
+		VisualTemplateName = "WyvernFuegoVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernFuego_Idle1",
+			Idle2 = "WyvernFuego_Idle2",
+			Run = "WyvernFuego_Run",
+			FlightLoop = "WyvernFuego_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.50, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.25, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.76, 0.82),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(100.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_076", "Cola_2_077", "Cola_3_078", "Cola_4_079",
+			"Cola_5_080", "Cola_6_081", "Cola_7_082",
+		},
+	},
+
+	Bosque = {
+		VariantId = "Bosque",
+		DisplayName = "Gran Wyvern Bosque",
+		WyvernModelName = "GranWyvernBosque",
+		VisualTemplateName = "WyvernBosqueVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernBosque_Idle1",
+			Idle2 = "WyvernBosque_Idle2",
+			Run = "WyvernBosque_Run",
+			FlightLoop = "WyvernBosque_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.55, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.30, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.88, 0.78),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(101.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_086", "Cola_2_087", "Cola_3_088", "Cola_4_089",
+			"Cola_5_090", "Cola_6_091", "Cola_7_092",
+		},
+	},
+
+	Rayo = {
+		VariantId = "Rayo",
+		DisplayName = "Gran Wyvern Rayo",
+		WyvernModelName = "GranWyvernRayo",
+		VisualTemplateName = "WyvernRayoVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernRayo_Idle1",
+			Idle2 = "WyvernRayo_Idle2",
+			Run = "WyvernRayo_Run",
+			FlightLoop = "WyvernRayo_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.50, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.25, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.76, 0.82),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(136.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_076", "Cola_2_077", "Cola_3_078", "Cola_4_079",
+			"Cola_5_080", "Cola_6_081", "Cola_7_082",
+		},
+	},
+
+	Viento = {
+		VariantId = "Viento",
+		DisplayName = "Gran Wyvern Viento",
+		WyvernModelName = "GranWyvernViento",
+		VisualTemplateName = "WyvernVientoVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernViento_Idle1",
+			Idle2 = "WyvernViento_Idle2",
+			Run = "WyvernViento_Run",
+			FlightLoop = "WyvernViento_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.50, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.25, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.74, 0.84),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(110.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_077", "Cola_2_078", "Cola_3_079", "Cola_4_080",
+			"Cola_5_081", "Cola_6_082", "Cola_7_083",
+		},
+	},
+
+	Hielo = {
+		VariantId = "Hielo",
+		DisplayName = "Gran Wyvern Hielo",
+		WyvernModelName = "GranWyvernHielo",
+		VisualTemplateName = "WyvernHieloVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernHielo_Idle1",
+			Idle2 = "WyvernHielo_Idle2",
+			Run = "WyvernHielo_Run",
+			FlightLoop = "WyvernHielo_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.50, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.25, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.76, 0.82),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(100.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_076", "Cola_2_077", "Cola_3_078", "Cola_4_079",
+			"Cola_5_080", "Cola_6_081", "Cola_7_082",
+		},
+	},
+
+	Luz = {
+		VariantId = "Luz",
+		DisplayName = "Gran Wyvern Luz",
+		WyvernModelName = "GranWyvernLuz",
+		VisualTemplateName = "WyvernLuzVisualRig",
+		ExpectedRigScale = 0.051186606288,
+		Animations = { Idle1 = "", Idle2 = "", Run = "", FlightLoop = "" },
+		LocalKeyframeAssets = {
+			Idle1 = "WyvernLuz_Idle1",
+			Idle2 = "WyvernLuz_Idle2",
+			Run = "WyvernLuz_Run",
+			FlightLoop = "WyvernLuz_FlightLoop",
+		},
+		ColliderSize = Vector3.new(5.6, 2.8, 8.4),
+		GroundHipHeight = 2.50,
+		VisualRootOffsetFromHRP = Vector3.new(0, -3.1151695, 3.4006238),
+		SaddleLocalOffsetFromHRP = Vector3.new(0, 5.50, -3.10),
+		PromptLocalOffsetFromHRP = Vector3.new(0, 4.25, -3.10),
+		MountParentBoneName = "Cuello_1_025",
+		MountFallbackBoneName = "Pecho_3_024",
+		MountBoneOffset = Vector3.new(0.0, 1.74, 0.84),
+		MountBoneEulerDeg = Vector3.new(57.0, 0.0, 0.0),
+		HeadIKEndEffectorOffsetDeg = Vector3.new(125.0, 0.0, 0.0),
+		TailBoneNames = {
+			"Cola_1_075", "Cola_2_076", "Cola_3_077", "Cola_4_078",
+			"Cola_5_079", "Cola_6_080", "Cola_7_081",
+		},
+	},
 }
 
 local resolvedCache = {}
@@ -125,8 +299,12 @@ function DragonProfiles.ResolveVariantId(wyvernModel)
 	if type(dtAttr) == "string" and DragonProfiles.Profiles[dtAttr] then
 		return dtAttr
 	end
-	if wyvernModel.Name == "GranWyvernOscuro" or string.find(wyvernModel.Name, "Oscuro", 1, true) then
-		return "Oscuro"
+	for variantId, profile in pairs(DragonProfiles.Profiles) do
+		if variantId ~= "Tierra" then
+			if wyvernModel.Name == profile.WyvernModelName or string.find(wyvernModel.Name, variantId, 1, true) then
+				return variantId
+			end
+		end
 	end
 	return "Tierra"
 end
@@ -152,8 +330,13 @@ function DragonProfiles.IsDragonModel(inst)
 	if inst:GetAttribute("Wyvern_IsDragon") == true then
 		return true
 	end
-	if inst.Name == "wyvernfbx" or inst.Name == "DragonTierraRoblox" or inst.Name == "GranWyvernOscuro" then
+	if inst.Name == "wyvernfbx" or inst.Name == "DragonTierraRoblox" then
 		return true
+	end
+	for _, profile in pairs(DragonProfiles.Profiles) do
+		if inst.Name == profile.WyvernModelName then
+			return true
+		end
 	end
 	local dtRoot = inst:FindFirstChild("DT_Root")
 	local hrp = inst:FindFirstChild("HumanoidRootPart")

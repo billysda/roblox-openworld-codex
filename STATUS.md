@@ -1,3 +1,40 @@
+# 2026-12-01 — V046 — Procesamiento por lotes e integración de seis variantes (Blender + Studio + Git)
+
+- **Estado:** **Completado en Blender y Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (**Place no publicado**, **animaciones locales sin publicar permanentemente**, **`Agua` excluida e intacta**). Pendiente de validación visual humana en Studio por el usuario.
+- **Archivos tocados / creados:**
+  - `src/WyvernFlightV040/ReplicatedStorage/Config/DragonProfiles.lua` (añadidos perfiles `Fuego`, `Bosque`, `Rayo`, `Viento`, `Hielo`, `Luz`, `ResolveVariantId` y `IsDragonModel` genéricos; controladores V044 compartidos sin duplicación)
+  - `tools/wyvern_pipeline/blender_build_worker.py`, `tools/wyvern_pipeline/pipeline_runner.py` (`--mode build --execute`), `tools/wyvern_pipeline/export_studio_clips.py`, `tools/wyvern_pipeline/manifest.json` (`V046_BUILD_AND_STUDIO_1.0`) y `tools/wyvern_pipeline/.pipeline_cache.json`
+  - Blender / Disco (`E:\Games\Dragons proyects\Gran_Wyvern_<Var>\`): `Gran_Wyvern_<Var>_Roblox_Work.blend`, `Gran_Wyvern_<Var>_Roblox.fbx`, `textures_roblox/` (`<= 1024 px`), `roblox_clips/Wyvern<Var>_{FlightLoop,Idle1,Idle2,Run}.fbx` (originales `.blend` y `Tierra`/`Oscuro`/`Agua` intactos).
+  - Studio DataModel (`Edit`): `ReplicatedStorage.WyvernV040.Assets.Wyvern{Fuego,Bosque,Rayo,Viento,Hielo,Luz}VisualRig` (`Scale = 0.051186606288`), `24` `KeyframeSequence` locales (`Idle1` `101` kf, `Idle2` `101` kf, `Run` `17` kf, `FlightLoop` `46` kf con cierre suavizado `80/24 s == kf1`) y `6` entidades físicas en `Workspace` (`GranWyvernFuego`, `Bosque`, `Rayo`, `Viento`, `Hielo`, `Luz`) ordenadas en `Wyvern_Ground_Contact_Platform` / `Runway_Flat_Initial` (`Y = 44.1882`, separación mínima `>= 36` st respecto a las nuevas y `29.27` st entre `Tierra`/`Oscuro`).
+- **Qué cambió:**
+  - **Blender batch build:** Reparación `bmesh` en `REST`, reducción selectiva protegiendo ojos/cuernos/plumas/pelo (`13,997–13,999` tris activos), transferencia `DATA_TRANSFER` `CUSTOM_NORMAL`, exclusión de VFX ocultos, normalización `<= 4` pesos, downscale `1024x1024` NMP y transferencia de `Wyvern_Flight_True_Physics_Baked` vía Prueba B compensada.
+  - **Retargeting exacto en Studio (`Ref2` Frame 2 + `S_xz`) y calibración:** Calibrado `HeadIKEndEffectorOffsetDeg` tras medir los ejes reales de `Cabeza_028` en `Idle1[1]` (`Fuego 100°`, `Bosque 101°`, `Rayo 136°`, `Viento 110°`, `Hielo 100°`, `Luz 125°`), `MountBoneOffset` (`(0, 1.74..1.88, 0.78..0.84)`), `DoubleSided + AlphaMode.Transparency` en `Viento` (`Plumas_5/6`) y `Hielo` (`Cuerpo_Pelo_0`), y suavizado de cierre de ciclo `Rayo_FlightLoop` (`kf 45 -> kf 46 == kf 1`).
+  - **Pruebas en Play Solo:** Coexistencia simultánea de los `8` dragones (`wyvernfbx` + `Oscuro` + `6` nuevos), `8/8` prompts `E`, pies en tierra (`41.153–41.164 st`), `Idle1/Idle2` activos, montaje en `GranWyvernFuego` (`dist Mount1_1 = 0.999 st`) -> desmontaje (`sessionId = 1 -> Owner = 0`) -> montaje en `GranWyvernRayo` (`dist Mount1_1 = 1.002 st`, `sessionId = 2`) -> desmontaje limpio (`Owner = 0`) y `0` errores `[Wyvern*]` en consola (`Edit` total: `1,720,873` inst, `4,473.34 MB`; `PlayServer` con 8 dragones: `1,766,202` inst, `5,954.88 MB`; `PlayClient`: `243,128` inst, `5,976.06 MB`).
+- **Qué falta probar / hacer:**
+  - Validación visual directa del usuario sobre los 8 dragones en Roblox Studio (vuelo, `Idle2`, plumas de `Viento`, pelo de `Hielo`, espinas de `Bosque` y emisión opcional de `Fuego`: `Wyvern_Grande_Fuego_Emision.png` preparada en disco para `EmissiveMaskContent` manual si se desea brillo en grietas de lava, dado que `Import 3D` subió `ColorMap/NormalMap` y `upload_image` solo admite URLs `http/https`).
+  - Integración futura de `Agua` (`Class D`, excluida por ahora).
+
+---
+
+# 2026-12-01 — Dragon Engine V045 — Auditoría automatizada por lotes de todas las variantes (Solo lectura)
+
+- **Estado:** **Auditoría V045 completada (solo lectura / `--mode audit` y `--mode dry-run`, sin ejecución destructiva ni cambios en Roblox Studio, Tierra ni Oscuro)** sobre `feat/wyvern-v044-multi-variant-engine`.
+- **Herramientas creadas en `tools/wyvern_pipeline/`:**
+  - `paths_and_inventory.py` — inventario recursivo bajo `E:\Games\Dragons proyects`, lectura rápida de cabeceras de textura, licencias Sketchfab (`model_info.json`), detección de duplicados por tamaño en bytes y escaneo de referencias `E:\Games\...` obsoletas en el repositorio.
+  - `blender_batch_worker.py` — auditoría secuencial no destructiva en `blender.exe -b --factory-startup` (familias de esqueleto `A/B/C/D`, emparejamiento semántico de huesos, separación geometría activa vs VFX, defectos topológicos `bmesh` distinguiendo costuras UV de grietas estructurales, presupuesto `12k–15k` triángulos, análisis de `Take 001` y prueba no destructiva de vuelo Prueba B con `Skeleton.001|Skeleton|Wyvern_Flight_True_Physics_Baked`, `80` fotogramas a `24 FPS`, `rbxassetid://96071143174783`).
+  - `pipeline_runner.py` — orquestador cacheado en 10 etapas (`--mode audit|dry-run|build|table --variant X|--all`).
+  - `audit_v044_compatibility.py` — verificación de `src/WyvernFlightV040/ReplicatedStorage/Config/DragonProfiles.lua` y sufijos dinámicos (`TailBoneNames` `Cola_1..Cola_7`, `Cuello_1_025`, `Pecho_3_024`, `Cabeza_028`).
+  - `manifest.json` — manifiesto unificado generado (`schema_version = V045_AUDIT_1.0`).
+- **Resumen verificado (`9` variantes):**
+  - **Compatibilidad de vuelo (`8/9` listas vía Prueba B compensada):** `Tierra` (`Class A`, `83` huesos), `Oscuro` (`Class B`, `83`), `Fuego` (`C`, `83`), `Bosque` (`C`, `93`), `Rayo` (`C`, `83`), `Viento` (`C`, `84`), `Hielo` (`C`, `83`), `Luz` (`C`, `82`) transfieren sin pérdida con desviación máxima `0.0001–0.0006 m` (`Rayo` `0.2485 m` en punta alar por geometría natural del ala, cierre `0.1822 m`, `wingspan 14.406 m`) tras excluir las `9` fcurves de objeto (`location/rotation_euler/scale`).
+  - **Bloqueador estructural único (`Agua`, `Class D`, `94` huesos):** Sus `4` mallas activas (`14,938` tris: `Cola_Material_0`, `Cuernos_Material_0`, `Cuerpo_Material_0`, `Cuerpo_Ojos1_0`) no tienen `vertex_groups` (`0`) ni modificador `ARMATURE`; únicamente el VFX oculto `pSphere1_lambert2_0` (`760` tris) está asociado a `Skeleton`. Requiere auto-skinning / transferencia de pesos desde `Tierra`/`Oscuro` antes de vuelo o exportación FBX.
+  - **Animaciones (`Take 001`):** `Bosque` y `Luz` coinciden en `Idle1`/`Idle2` (`[338..438]`) / `Run` (`[1109..1125]`). `Fuego` y `Hielo` desplazan `Idle2` +1 fotograma a `[339..439]` (`0.00361 m`, `0.0°` de cierre) y `Run` a `[1110..1127]` (`Hielo` también cierra `[1079..1109]`). `Viento` (`4,712` frames) tiene timeline desplazado (`Run [1066..1092]`, ciclos de ~100 frames en `[378..478]`, `[478..579]`, `[580..680]`).
+  - **Licencias y rutas obsoletas:** Las 8 carpetas con `model_info.json` (`Oscuro`, `Fuego`, `Agua`, `Bosque`, `Rayo`, `Viento`, `Hielo`, `Luz`) tienen licencia Sketchfab `Standard` (`free: false`, `isCc: false`, `needsAttribution: false`); `Tierra` no contiene `model_info.json` en disco. Detectadas `4` referencias `E:\Games\Gran_Wyvern_Oscuro\...` anteriores al traslado (en líneas antiguas de `STATUS.md` y `docs/wyvern/V044_MULTI_VARIANT_ENGINE.md`).
+- **Qué falta probar / hacer (siguiente fase bajo autorización):**
+  - Ejecutar el pipeline automatizado para preparar las 7 variantes restantes (incluyendo etapa previa de transferencia de pesos para `Agua` y calibración visual de `MountBoneOffset`, `HeadIKEndEffectorOffsetDeg` y `GroundHipHeight` en Roblox Studio), sin duplicar scripts del controlador V044.
+
+---
+
 # 2026-11-30 — V044 — Integración Final Gran Wyvern Oscuro + Coexistencia Multi-Variante (Studio + Blender + Git)
 
 - **Estado:** **Completado y verificado en Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v044-multi-variant-engine` (PlaceId `100008359356261`, **Place no publicado**, **animaciones locales sin subir permanentemente**). Blender abierto limpiamente en `E:\Games\Gran_Wyvern_Oscuro\Gran_Wyvern_Oscuro_Roblox_Work.blend`.
