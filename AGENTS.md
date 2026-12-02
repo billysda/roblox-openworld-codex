@@ -59,3 +59,12 @@ Al terminar un issue, escribir en STATUS.md:
 - La carpeta `docs/studio_snapshot/current/scripts` es evidencia archivada del estado de Studio en Edit (2026-10-13): **NO** es automáticamente árbol canónico de despliegue.
 - Los scripts V1 legacy WyvernFlight deshabilitados se mantienen deshabilitados; no mezclar Dark Fantasy World.
 - Para cada integración: publicar SHA de commit fuente, rutas exactas, SHA-256 de Source Studio, resultado de pruebas y cambios del DataModel en la PR o issue. No declarar Play PASS sin la prueba correspondiente.
+
+## Política permanente de eficiencia y versionado
+
+- Al comenzar, verificar la rama, el SHA, los cambios locales de Antigravity y la rama remota de `billysda/roblox-openworld-codex`. Preservar los cambios pendientes y las correcciones manuales en Studio.
+- Reutilizar código, documentación y herramientas validadas. Diagnosticar y validar una entidad representativa antes de escalar. Evitar investigaciones repetidas, regeneraciones, renders, pruebas prolongadas y agentes paralelos innecesarios.
+- Automatizar operaciones repetitivas con scripts. Limitar el alcance al objetivo y documentar los problemas ajenos que convenga atender después. Conservar los originales y limpiar únicamente los temporales propios que ya no sean necesarios.
+- Al finalizar cada etapa funcional, registrar en `STATUS.md` el tiempo empleado, los cambios, la evidencia y las limitaciones. Crear un commit descriptivo, hacer push a GitHub y verificar que el remoto contiene ese commit. Informar la rama y el último SHA.
+- Evitar force push y sobrescrituras. Excluir recursos propietarios, credenciales, archivos temporales y modelos binarios innecesarios de los commits y de la historia que se publique.
+- Entregar informes concisos. Mantener GitHub actualizado para que ChatGPT pueda consultar el trabajo directamente.

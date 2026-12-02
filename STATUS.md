@@ -1,3 +1,13 @@
+# 2026-12-02 — V048 — Auditoría de V047 y política permanente
+
+- **Base:** V047 local `01f8a5bc8d54ffcabdc0e1214b67251d41c1d771`, sin rama V047 en GitHub. `main` remoto en `75cfb7a2737ad682a35a4d3f4cd1f09e4e143109`. El clon Antigravity solo tenía archivos sin seguimiento, preservados en su sitio. V048 usa una copia de trabajo aislada.
+- **Contrato existente:** población central cada 2 s con tope de 8, distancia mínima entre jugadores e histéresis. La fábrica crea entidades físicas ligeras y el cliente consume animaciones del perfil y elimina sus rigs al retirarse las entidades. La montura valida sesión y estado de propiedad en servidor. Propiedad, control, comportamiento y locomoción tienen atributos independientes.
+- **Defectos:** `ComputeAsync` terrestre cede dentro del Heartbeat central. La IA escribe los mismos ejes que la montura y el bootstrap bloquea el despegue salvaje. La observación cercana elude su vencimiento. La retirada quita primero la entrada contable, incluso si la entidad está protegida, y los hábitats eliminados dejan entidades sin revisión. Existe un Heartbeat físico por dragón además del planificador central.
+- **HTTYD:** los informes previos identifican seguimiento de mascota en `DragonAutonomy`, simulación/replicación cliente separada para `NpcDragon` y presupuestos de `SimulationGroups`/`SimulationScheduler`. La lógica territorial y aérea autoritativa del servidor queda sin confirmar en la exportación cliente. Se reutilizó la auditoría histórica y el principio de separar decisiones de física.
+- **Tiempo aproximado:** 5 min de comprobación y auditoría. Play V048 pendiente en esta etapa.
+
+---
+
 # 2026-12-02 — V047 — Wild Dragon Habitat System (Blender intacto + Studio + Git)
 
 - **Estado:** **Prototipo funcional implementado y verificado en Roblox Studio (`Play Solo` -> `Edit` limpio)** sobre rama `feat/wyvern-v047-wild-habitats` (desde `bc65421`, preservando la corrección de transparencia `AlphaMode = Transparency` en `Bosque`, `Rayo`, `Hielo` y `Tierra`). **Place no publicado**, **`Agua` excluida e intacta**. Pendiente de validación visual humana en Studio.
