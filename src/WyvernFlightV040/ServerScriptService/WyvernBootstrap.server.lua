@@ -256,7 +256,6 @@ local function attachDragonEntity(wyvern)
 		serverInputs = serverInputs,
 		testOverridesActive = false,
 		conns = {},
-		hbConn = nil,
 		getAuthorityMode = getAuthorityMode,
 	}
 
@@ -406,10 +405,6 @@ local function attachDragonEntity(wyvern)
 		if mountAuth:IsMounted() then
 			mountAuth:Dismount("wyvern_removed", true)
 		end
-		if record.hbConn then
-			record.hbConn:Disconnect()
-			record.hbConn = nil
-		end
 		for i = #record.conns, 1, -1 do
 			local c = record.conns[i]
 			record.conns[i] = nil
@@ -424,7 +419,7 @@ local function attachDragonEntity(wyvern)
 		end
 	end))
 
-	record.hbConn = RunService.Heartbeat:Connect(function(dt)
+	function record.stepPhysics(dt)
 		if not wyvern:IsDescendantOf(Workspace) or not hrp:IsDescendantOf(wyvern) then
 			cleanupDragon()
 			return
@@ -453,9 +448,14 @@ local function attachDragonEntity(wyvern)
 			return
 		end
 
-		applyTestOverrides()
-		local canTakeoff = mountAuth:IsMounted() or (dtRoot:GetAttribute("Wyvern_TestInputVertical") ~= nil)
-		serverController:Step(dt, serverInputs, canTakeoff)
+		if not mountAuth:IsMounted() and wyvern:GetAttribute(DragonAttributes.OwnershipState) == "Wild"
+			and wyvern:GetAttribute(DragonAttributes.ControlState) == "Autonomous" then
+			serverController:StepIntent(dt, record.moveIntent or {})
+		else
+			applyTestOverrides()
+			local canTakeoff = mountAuth:IsMounted() or (dtRoot:GetAttribute("Wyvern_TestInputVertical") ~= nil)
+			serverController:Step(dt, serverInputs, canTakeoff)
+		end
 
 		dtRoot:SetAttribute("Rep_MotionState", serverController.motionState)
 		dtRoot:SetAttribute("Rep_FlightState", dtRoot:GetAttribute(DragonAttributes.FlightState) or "IDLE")
@@ -465,19 +465,22 @@ local function attachDragonEntity(wyvern)
 		dtRoot:SetAttribute("Rep_HeadingDelta", dtRoot:GetAttribute(DragonAttributes.FlightHeadingDeltaPerSecond) or 0)
 		dtRoot:SetAttribute("Rep_IsBoosting", dtRoot:GetAttribute(DragonAttributes.FlightIsBoosting) == true)
 		dtRoot:SetAttribute("Rep_BoostImpulseTick", dtRoot:GetAttribute(DragonAttributes.FlightBoostImpulseTick) or 0)
-	end)
+	end
 
 	dragonsByModel[wyvern] = record
 	if ownershipState == "Wild" then
 		autonomyService:Register(record)
 	end
 
-	task.spawn(function()
-		task.wait(0.2)
-		if dragonsByModel[wyvern] == record and not mountAuth:IsMounted() then
-			parkEntityGrounded()
-		end
-	end)
+	if ownershipState == "Wild" then
+		parkEntityGrounded()
+	else
+		task.delay(0.2, function()
+			if dragonsByModel[wyvern] == record and not mountAuth:IsMounted() then
+				parkEntityGrounded()
+			end
+		end)
+	end
 end
 
 local function findAuthorizedDragonRecord(player, packet)
@@ -554,9 +557,12 @@ Workspace.ChildAdded:Connect(function(ch)
 	end
 end)
 
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(dt)
 	populationService:Step(os.clock())
 	autonomyService:Step(2)
+	for _, record in pairs(dragonsByModel) do
+		record.stepPhysics(dt)
+	end
 end)
 
-print("[WyvernV044] Bootstrap multi-variante + V047 Wild Habitats listo en servidor.")
+print("[WyvernV044] Bootstrap multi-variante + V048 Wild Flight listo en servidor.")

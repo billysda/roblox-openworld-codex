@@ -102,7 +102,9 @@ function GroundLocomotion:Step(dt, inputs)
 	local fwd = inputs.forward or 0
 	local walking = fwd > 0.15
 	if walking then
-		if inputs.boost then
+		if inputs.desiredSpeed then
+			self.hum.WalkSpeed = math.min(inputs.desiredSpeed, cfg.GroundSprintSpeed)
+		elseif inputs.boost then
 			self.hum.WalkSpeed = cfg.GroundSprintSpeed
 		elseif fwd < 0.55 then
 			self.hum.WalkSpeed = cfg.GroundWalkSpeed

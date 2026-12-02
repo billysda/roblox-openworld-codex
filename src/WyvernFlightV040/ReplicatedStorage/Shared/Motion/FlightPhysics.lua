@@ -344,7 +344,7 @@ function FlightPhysics:Step(dt, inputs, velCtrl, rayParams)
 		and surface.walkable
 		and (surface.clearance <= cfg.HoverLandMaxClearance and surface.clearance >= -2.5)
 
-	local wantsLand = graceReady and (diveLandOk or hoverLandOk)
+	local wantsLand = graceReady and inputs.allowLanding ~= false and (diveLandOk or hoverLandOk)
 	if wantsLand then
 		local confirmTarget = diveLandOk and cfg.DiveLandConfirmSec or cfg.HoverLandConfirmSec
 		self.landingConfirmTime += dt

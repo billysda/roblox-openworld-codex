@@ -1,10 +1,42 @@
+# 2026-12-02 — V048 — Patrulla aérea salvaje
+
+- V048 se sincronizó en el Place `100008359356261`. `Workspace.DragonHabitats.Bosque_Test_01.AllowFlight` quedó en `true` con `MaxPopulation = 2`. Los controles de la prueba se usaron en Play. La configuración normal mantiene 30% de probabilidad de vuelo y 20 s de descanso mínimo.
+- `DragonController:StepIntent` recibe rumbo en el mundo, velocidad objetivo, mando vertical y modo. La selección de la fuente ocurre en servidor. El motor conserva los actuadores, los límites físicos y la transición a suelo. El cliente consume los estados de vuelo con el `FlightLoop` existente.
+- `DragonAutonomy` decide a ~2 Hz, hasta dos dragones por frame en orden rotatorio. `WildAirNavigation` prueba un volumen de despegue, sondea terreno y hasta siete rumbos locales, frena ante un bloqueo y valida el área de aterrizaje con cinco apoyos. En vuelo, salir del radio da prioridad al regreso. La población conserva histéresis y protege entidades montadas o con jugadores cerca.
+- Un Heartbeat central sustituye el Heartbeat individual por entidad. Máximo de dos solicitudes terrestres `ComputeAsync` pendientes fuera del planificador. Se reutilizan los parámetros de sondeo por agente. Medición puntual Studio del navegador ante una pared en 12 llamadas consecutivas, mediana ~0,023 ms y máximo ~0,025 ms. La muestra cubre solo `Guide`, sin coste de física, renderizado o latencia.
+- En Play Solo un Bosque pasó de reposo a despegue, patrulla (~34 studs de altura) y aterrizaje. El servidor conservó la autoridad física y el prompt de montura quedó deshabilitado. La patrulla terrestre avanzó 31,2 studs en 2,5 s. Una cubierta temporal bloqueó el despegue y una pared temporal desvió la elección de rumbo en una comprobación aislada. Un salvaje tuvo 10 descendientes físicos. Dos ejemplares coexistieron con IDs, rigs, Animator e IK visibles en el cliente.
+- El regreso aéreo entró en WILD_RETURN y redujo la distancia de 116 a 52,9 studs, dentro del radio temporal de 58. Un primer caso desde un rumbo desfavorable se acercó de 80 a 62 studs, pero no cruzó su radio de 45 dentro de la ventana de 13 s.
+- GranWyvernFuego montó y desmontó con el gancho de pruebas existente. Se comprobó autoridad del cliente mientras estaba montado, cinco conexiones de sesión y retorno a autoridad servidor con cero conexiones tras desmontar. Studio regresó a Edit sin publicar el Place.
+- Tiempos aproximados en esta intervención (incluyen revisión y herramientas) de 2 min para auditoría, 6 min para implementación y 5 min para sincronización, comprobaciones y entrega. La naturalidad visual queda para revisión del usuario.
+
+<details>
+<summary>SHA-256 normalizado de Source en Studio</summary>
+
+Cuatro scripts de servidor diferían de Git V047 en comentarios, formato y una local sin uso. Los nueve Sources V048 compilaron y su lectura posterior coincidió byte a byte tras normalizar saltos de línea.
+
+| Ruta en Studio | V047 en Studio | V048 en Studio |
+| --- | --- | --- |
+| `ServerScriptService.WyvernV040.WildAirNavigation` | Nuevo | `362058c312b230dbff55da48db21269e4bc4845ea66811e7e6de96dd4fafe550` |
+| `ReplicatedStorage.WyvernV040.Shared.Motion.DragonController` | `58f7ccaf529629ada3260250d7ea46513486ed96972dfab862aacdccb9463b52` | `7c2b3ace3d78079d4baae7ca0484f1dfa1da3ef66b6eace20f9f575c354ab067` |
+| `ReplicatedStorage.WyvernV040.Shared.Motion.FlightPhysics` | `015e3d379d72e69777b7f3413f6c3e24d4b2edf228ed2577ed59cebc37e5c785` | `4f39c18b33ef00815349bddfe912d4e75e4cd86e28fdd9db1f506b1e27eb56b6` |
+| `ReplicatedStorage.WyvernV040.Shared.Motion.FlightVelocity` | `3aa8af54c22f8fa47cfba51a1969581b95058bcacf9e1c6629e9b0163bcf35ca` | `003ef188cecb5c4324dbc39fe8eb34be272a5b04a0f29fe432e549a84d73cb86` |
+| `ReplicatedStorage.WyvernV040.Shared.Motion.GroundLocomotion` | `3dde4121b0fb3a621cedafd13e6f26a6dc9072d368fbcaa637a33d9c985e2108` | `dd69e11f53aff38fb53e362f7093e412be09f92d295ba4d35905a176410fe477` |
+| `ServerScriptService.WyvernV040.DragonAutonomy` | `a67774d117ec78d3c551cc38f13ca4676407ae09110c9bcc30beb53a38d644ec` | `a6a4e6ef81ea2ed779b468d8f5f93467a3a7d974f5173cdf55d1cad07fe466b4` |
+| `ServerScriptService.WyvernV040.DragonPopulationService` | `d27aa1fc87a307f5bda54e14e48647c89239d35284632d451e81daf264d129a8` | `62402f5a75839785baecda515eaba6482d914432e1f77b3279107ddff999180d` |
+| `ServerScriptService.WyvernV040.HabitatService` | `609d3a79e07ef77b2434a1f139c33f9cd318ffaa34d8cd76651cc33fdc7f726f` | `18719569963d342799c5ea26c25671b96812355ba7534eb9c1fb575aa05086a7` |
+| `ServerScriptService.WyvernV040.WyvernBootstrap` | `5421f382d7a08954172685fb41ec6a9c4771b1246c2dfdf62a8c0a745fd09109` | `2c808d38a01530996402f65d910d31d410e50be57919c66570232018b683b9fe` |
+
+</details>
+
+---
+
 # 2026-12-02 — V048 — Auditoría de V047 y política permanente
 
 - **Base:** V047 local `01f8a5bc8d54ffcabdc0e1214b67251d41c1d771`, sin rama V047 en GitHub. `main` remoto en `75cfb7a2737ad682a35a4d3f4cd1f09e4e143109`. El clon Antigravity solo tenía archivos sin seguimiento, preservados en su sitio. V048 usa una copia de trabajo aislada.
 - **Contrato existente:** población central cada 2 s con tope de 8, distancia mínima entre jugadores e histéresis. La fábrica crea entidades físicas ligeras y el cliente consume animaciones del perfil y elimina sus rigs al retirarse las entidades. La montura valida sesión y estado de propiedad en servidor. Propiedad, control, comportamiento y locomoción tienen atributos independientes.
 - **Defectos:** `ComputeAsync` terrestre cede dentro del Heartbeat central. La IA escribe los mismos ejes que la montura y el bootstrap bloquea el despegue salvaje. La observación cercana elude su vencimiento. La retirada quita primero la entrada contable, incluso si la entidad está protegida, y los hábitats eliminados dejan entidades sin revisión. Existe un Heartbeat físico por dragón además del planificador central.
 - **HTTYD:** los informes previos identifican seguimiento de mascota en `DragonAutonomy`, simulación/replicación cliente separada para `NpcDragon` y presupuestos de `SimulationGroups`/`SimulationScheduler`. La lógica territorial y aérea autoritativa del servidor queda sin confirmar en la exportación cliente. Se reutilizó la auditoría histórica y el principio de separar decisiones de física.
-- **Tiempo aproximado:** 5 min de comprobación y auditoría. Play V048 pendiente en esta etapa.
+- **Tiempo aproximado:** 2 min de comprobación y auditoría. Play V048 pendiente en esta etapa.
 
 ---
 

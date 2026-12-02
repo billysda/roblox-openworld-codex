@@ -8,6 +8,16 @@ local HabitatService = {}
 HabitatService.__index = HabitatService
 
 HabitatService.TAG_NAME = "DragonHabitat"
+HabitatService.BEHAVIOR = table.freeze({
+	Idle = NumberRange.new(8, 25),
+	Wander = NumberRange.new(10, 30),
+	AirPatrol = NumberRange.new(15, 35),
+	FlightChance = 0.30,
+	FlightRest = 20,
+	AirSpeed = 25,
+	AirClearance = 34,
+	AirTurnMargin = 22,
+})
 
 local function readAttr(inst, name, defaultVal)
 	local v = inst:GetAttribute(name)
@@ -19,14 +29,17 @@ end
 
 local function buildHabitatRecord(part)
 	local radius = tonumber(readAttr(part, "HabitatRadius", 250)) or 250
+	local activationDistance = math.max(50, tonumber(readAttr(part, "ActivationDistance", 600)) or 600)
 	return {
 		id = tostring(readAttr(part, "HabitatId", part.Name)),
 		part = part,
 		variantId = tostring(readAttr(part, "VariantId", "Bosque")),
 		maxPopulation = math.max(0, math.floor(tonumber(readAttr(part, "MaxPopulation", 2)) or 2)),
 		habitatRadius = math.max(20, radius),
-		activationDistance = math.max(50, tonumber(readAttr(part, "ActivationDistance", 600)) or 600),
-		deactivationDistance = math.max(100, tonumber(readAttr(part, "DeactivationDistance", 900)) or 900),
+		activationDistance = activationDistance,
+		deactivationDistance = math.max(activationDistance + 1, tonumber(readAttr(part, "DeactivationDistance", 900)) or 900),
+		airTurnMargin = math.clamp(tonumber(readAttr(part, "AirTurnMargin", HabitatService.BEHAVIOR.AirTurnMargin)) or 22, 0, 50),
+		flightChance = math.clamp(tonumber(readAttr(part, "FlightChance", HabitatService.BEHAVIOR.FlightChance)) or 0.30, 0, 1),
 		despawnGraceSeconds = math.max(1, tonumber(readAttr(part, "DespawnGraceSeconds", 30)) or 30),
 		temperament = tostring(readAttr(part, "Temperament", "Passive")),
 		allowFlight = (readAttr(part, "AllowFlight", false) == true),
@@ -51,13 +64,17 @@ function HabitatService.new()
 
 	local function registerPart(part)
 		if not part or not part:IsA("BasePart") then return end
-		if not part:IsDescendantOf(Workspace) then return end
+		if not part:IsDescendantOf(Workspace) or self.habitatsByPart[part] then return end
+		local rec = buildHabitatRecord(part)
+		if self.habitatsById[rec.id] then
+			warn("[WyvernV048] Duplicate habitat id:", rec.id, part:GetFullName())
+			return
+		end
+		self.habitatsByPart[part] = rec
+		self.habitatsById[rec.id] = rec
 		if not CollectionService:HasTag(part, HabitatService.TAG_NAME) then
 			CollectionService:AddTag(part, HabitatService.TAG_NAME)
 		end
-		local rec = buildHabitatRecord(part)
-		self.habitatsByPart[part] = rec
-		self.habitatsById[rec.id] = rec
 	end
 
 	local function unregisterPart(part)
@@ -87,6 +104,7 @@ end
 function HabitatService:RefreshAttributes(rec)
 	if not rec or not rec.part or not rec.part.Parent then return rec end
 	local updated = buildHabitatRecord(rec.part)
+	updated.id = rec.id -- Runtime identity remains stable until re-registration.
 	for k, v in pairs(updated) do
 		rec[k] = v
 	end
@@ -107,7 +125,6 @@ end
 function HabitatService:GetById(habitatId)
 	local rec = self.habitatsById[habitatId]
 	if rec and rec.part and rec.part.Parent then
-		self:RefreshAttributes(rec)
 		return rec
 	end
 	return nil

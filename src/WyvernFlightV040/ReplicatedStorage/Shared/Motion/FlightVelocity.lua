@@ -90,7 +90,11 @@ function FlightVelocity:Step(dt, inputs, flightDir, rollRad)
 	local activeBrake = (inputs.forward < -0.05) and not self.isBoosting
 	local isVerticalMove = math.abs(inputs.vertical or 0) > 0.15
 
-	if hasForward then
+	if inputs.desiredSpeed and inputs.desiredSpeed > 0.1 then
+		local target = math.clamp(inputs.desiredSpeed, 0, cfg.MaxSpeed)
+		local accel = self.baseSpeed < 22 and cfg.RecoveryAcceleration or cfg.BaseAcceleration
+		self.baseSpeed += math.clamp(target - self.baseSpeed, -cfg.BaseAcceleration * dt, accel * dt)
+	elseif hasForward then
 		local accel = (self.baseSpeed < 22.0) and cfg.RecoveryAcceleration or cfg.BaseAcceleration
 		if self.baseSpeed < cfg.MaxSpeed then
 			self.baseSpeed = math.min(cfg.MaxSpeed, self.baseSpeed + accel * dt)

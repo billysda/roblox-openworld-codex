@@ -30,6 +30,7 @@ function DragonController.new(config, wyvern, hrp, dtRoot, hum, lv, vf, ao, auth
 	self.motionState = "GROUNDED_IDLE"
 	self.groundSpeed = 0.0
 	self.destroyed = false
+	self.intentInputs = {}
 
 	return self
 end
@@ -141,6 +142,36 @@ function DragonController:_publishAirAttributes(stepRes)
 	dtRoot:SetAttribute(DragonAttributes.FlightState, stepRes.flightState)
 end
 
+-- World-space intent used by autonomous drivers. Mounted callers keep their
+-- existing input adapter and both paths feed the same locomotion controllers.
+function DragonController:StepIntent(dt, intent)
+	local inputs = self.intentInputs
+	local grounded = self.ground.active
+	local yaw = grounded and self.ground.yaw or self.flight.yaw
+	local direction = intent.direction
+	local turn = 0
+	local speed = intent.speed or 0
+	if direction and Vector3.new(direction.X, 0, direction.Z).Magnitude > 0.001 then
+		local targetYaw = math.atan2(-direction.X, -direction.Z)
+		local delta = targetYaw - yaw - (grounded and 0 or self.flight.yawRate * 0.22)
+		local error = math.atan2(math.sin(delta), math.cos(delta))
+		turn = math.clamp(-error / math.rad(grounded and 35 or 24), -1, 1)
+		if math.abs(error) > math.rad(55) then
+			speed = grounded and 0 or speed * 0.25
+		end
+	end
+
+	inputs.turn = turn
+	inputs.desiredSpeed = speed
+	inputs.forward = speed > 0.1 and 0.4 or -1
+	inputs.vertical = intent.mode == "Takeoff" and 1 or (intent.climb or 0)
+	inputs.allowLanding = intent.mode == "Land"
+	inputs.boost = false
+	inputs.aimTurn = 0
+	inputs.aimPitch = 0
+	self:Step(dt, inputs, intent.mode == "Takeoff")
+end
+
 function DragonController:Step(dt, inputs, canTakeoff)
 	if self.destroyed or not self.hrp or not self.hrp.Parent then return end
 	dt = math.clamp(dt, 0.001, 0.1)
@@ -151,6 +182,9 @@ function DragonController:Step(dt, inputs, canTakeoff)
 			local dir = CFrame.fromEulerAnglesYXZ(0, yaw, 0).LookVector
 			local horizSpeed = Vector3.new(self.hrp.AssemblyLinearVelocity.X, 0, self.hrp.AssemblyLinearVelocity.Z).Magnitude
 			local seedSpeed = (inputs.forward or 0) > 0.15 and math.max(22.0, horizSpeed) or math.max(12.0, horizSpeed)
+			if inputs.desiredSpeed then
+				seedSpeed = math.min(seedSpeed, inputs.desiredSpeed)
+			end
 			self:EnterAirMode(yaw, dir, seedSpeed, true)
 			return
 		end

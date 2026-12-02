@@ -22,7 +22,8 @@ local function collectPlayerPositions()
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local ch = plr.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		if root then
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if root and hum and hum.Health > 0 then
 			table.insert(list, {
 				player = plr,
 				pos = root.Position,
@@ -203,12 +204,6 @@ end
 function DragonPopulationService:_despawnEntry(entry)
 	if not entry then return end
 	local meta = self:_getMeta(entry.habitatId)
-	meta.activeIds[entry.entityId] = nil
-	if self.activeWild[entry.entityId] then
-		self.activeWild[entry.entityId] = nil
-		self.activeCount = math.max(0, self.activeCount - 1)
-	end
-
 	local m = entry.model
 	if m and m.Parent then
 		-- Seguridad: nunca retirar dragones montados, domesticados o sin HabitatId
@@ -221,16 +216,29 @@ function DragonPopulationService:_despawnEntry(entry)
 		m:Destroy()
 		meta.totalDespawned += 1
 	end
+	meta.activeIds[entry.entityId] = nil
+	if self.activeWild[entry.entityId] then
+		self.activeWild[entry.entityId] = nil
+		self.activeCount -= 1
+	end
 end
 
-function DragonPopulationService:DespawnHabitat(habitatId)
+function DragonPopulationService:DespawnHabitat(habitatId, playerInfos)
 	local meta = self:_getMeta(habitatId)
 	local toRemove = {}
 	for _, entry in pairs(meta.activeIds) do
 		table.insert(toRemove, entry)
 	end
 	for _, entry in ipairs(toRemove) do
-		self:_despawnEntry(entry)
+		local root = entry.model and entry.model.PrimaryPart
+		local nearby = false
+		for _, playerInfo in ipairs(playerInfos or {}) do
+			if root and (root.Position - playerInfo.pos).Magnitude <= 80 then
+				nearby = true
+				break
+			end
+		end
+		if not nearby then self:_despawnEntry(entry) end
 	end
 end
 
@@ -241,13 +249,19 @@ function DragonPopulationService:Step(now)
 	self.nextCheckAt = now + DragonPopulationService.CHECK_INTERVAL_SEC
 
 	local playerInfos = collectPlayerPositions()
+	for habitatId, meta in pairs(self.habitatMeta) do
+		if not self.habitatService:GetById(habitatId) then
+			self:DespawnHabitat(habitatId, playerInfos)
+			if next(meta.activeIds) == nil then self.habitatMeta[habitatId] = nil end
+		end
+	end
 	for _, habitat in ipairs(self.habitatService:GetAll()) do
 		local meta = self:_getMeta(habitat.id)
 		local currentPop = self:_countHabitatActive(habitat.id)
 
 		if not habitat.enabled then
 			if currentPop > 0 then
-				self:DespawnHabitat(habitat.id)
+				self:DespawnHabitat(habitat.id, playerInfos)
 			end
 			continue
 		end
@@ -270,7 +284,7 @@ function DragonPopulationService:Step(now)
 				if not meta.inactiveSince then
 					meta.inactiveSince = now
 				elseif (now - meta.inactiveSince) >= habitat.despawnGraceSeconds then
-					self:DespawnHabitat(habitat.id)
+					self:DespawnHabitat(habitat.id, playerInfos)
 					meta.inactiveSince = nil
 				end
 			else
